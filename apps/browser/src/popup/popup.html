@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Curate</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div>
+          <h1>Curate</h1>
+          <p class="subtitle">Local-first feed filter</p>
+        </div>
+        <label class="toggle" aria-label="Enable Curate filtering">
+          <input id="global-toggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <section class="status-grid">
+        <div class="stat">
+          <span class="label">Platform</span>
+          <strong id="platform-status">Checking...</strong>
+        </div>
+        <div class="stat">
+          <span class="label">Engine</span>
+          <strong id="engine-status">Rule-based</strong>
+        </div>
+        <div class="stat">
+          <span class="label">Active Rules</span>
+          <strong id="rules-count">0</strong>
+        </div>
+        <div class="stat">
+          <span class="label">Hidden on Tab</span>
+          <strong id="hidden-count">0</strong>
+        </div>
+      </section>
+
+      <section class="hidden-section">
+        <div class="section-header">
+          <h2>Recently Hidden</h2>
+          <button id="refresh-btn" class="link-btn" type="button">Re-scan</button>
+        </div>
+        <ul id="hidden-list" class="hidden-list">
+          <li class="empty">No hidden content on this page.</li>
+        </ul>
+      </section>
+
+      <footer class="footer">
+        <button id="open-dashboard-btn" class="primary-btn" type="button">Open Dashboard</button>
+        <p id="status-message" class="status-message" role="status"></p>
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

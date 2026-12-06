@@ -1,0 +1,43 @@
+{
+  "name": "@curate/learning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./feedback-analysis": {
+      "types": "./dist/feedback-analysis/index.d.ts",
+      "import": "./dist/feedback-analysis/index.js"
+    },
+    "./pattern-extraction": {
+      "types": "./dist/pattern-extraction/index.d.ts",
+      "import": "./dist/pattern-extraction/index.js"
+    },
+    "./candidate-generation": {
+      "types": "./dist/candidate-generation/index.d.ts",
+      "import": "./dist/candidate-generation/index.js"
+    },
+    "./suggestion-ranking": {
+      "types": "./dist/suggestion-ranking/index.d.ts",
+      "import": "./dist/suggestion-ranking/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"const fs = require('node:fs'); fs.rmSync('dist', { recursive: true, force: true });\""
+  },
+  "dependencies": {
+    "@curate/core": "workspace:*",
+    "@curate/domain": "workspace:*",
+    "@curate/shared": "workspace:*"
+  }
+}

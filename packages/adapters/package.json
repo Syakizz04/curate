@@ -1,0 +1,46 @@
+{
+  "name": "@curate/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "import": "./dist/contracts/index.js"
+    },
+    "./reddit": {
+      "types": "./dist/reddit/index.d.ts",
+      "import": "./dist/reddit/index.js"
+    },
+    "./youtube": {
+      "types": "./dist/youtube/index.d.ts",
+      "import": "./dist/youtube/index.js"
+    },
+    "./threads": {
+      "types": "./dist/threads/index.d.ts",
+      "import": "./dist/threads/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"const fs = require('node:fs'); fs.rmSync('dist', { recursive: true, force: true });\""
+  },
+  "dependencies": {
+    "@curate/domain": "workspace:*",
+    "@curate/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@curate/core": "workspace:*",
+    "jsdom": "^26.0.0"
+  }
+}

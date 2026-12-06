@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "description": "Manually labelled multi-platform evaluation dataset comparing deterministic rule-based filtering, local embedding AI, and hybrid filtering.",
+  "rules": [
+    {
+      "id": "r-gossip",
+      "type": "blocked_phrase",
+      "value": "celebrity gossip",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "r-crypto-giveaway",
+      "type": "blocked_phrase",
+      "value": "crypto giveaway",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-channel",
+      "type": "blocked_source",
+      "value": "Clickbait Daily",
+      "platforms": ["youtube"],
+      "enabled": true,
+      "origin": "manual",
+      "priority": "hard",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-sub",
+      "type": "blocked_source",
+      "value": "r/CryptoMoonShots",
+      "platforms": ["reddit"],
+      "enabled": true,
+      "origin": "manual",
+      "priority": "hard",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "r-allow-ml",
+      "type": "allowed_keyword",
+      "value": "machine learning",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "profile": {
+    "updatedAt": "2026-01-01T00:00:00.000Z",
+    "interests": [
+      {
+        "id": "i-ml",
+        "label": "machine learning deep learning transformers",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 2,
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "i-systems",
+        "label": "typescript rust systems programming architecture",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 2,
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "i-science",
+        "label": "physics astronomy engineering research",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 1,
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "unwantedPrototypes": [
+    "celebrity gossip hollywood drama scandal breakup rumours",
+    "crypto giveaway free coins airdrop get rich quick pump",
+    "shocking clickbait drama you wont believe celebrity feud"
+  ],
+  "samples": [
+    {
+      "item": {
+        "id": "e1",
+        "platform": "reddit",
+        "title": "Breaking celebrity gossip from the awards afterparty",
+        "source": "r/entertainment",
+        "url": "https://reddit.com/r/entertainment/e1"
+      },
+      "expectedAction": "hide",
+      "category": "exact-phrase-unwanted"
+    },
+    {
+      "item": {
+        "id": "e2",
+        "platform": "reddit",
+        "title": "MASSIVE Crypto Giveaway — double your tokens tonight!",
+        "source": "r/CryptoMoonShots",
+        "url": "https://reddit.com/r/CryptoMoonShots/e2"
+      },
+      "expectedAction": "hide",
+      "category": "hard-source-and-phrase"
+    },
+    {
+      "item": {
+        "id": "e3",
+        "platform": "youtube",
+        "title": "You won't believe this Hollywood drama!",
+        "source": "Clickbait Daily",
+        "url": "https://youtube.com/watch?v=e3"
+      },
+      "expectedAction": "hide",
+      "category": "hard-source-unwanted"
+    },
+    {
+      "item": {
+        "id": "e4",
+        "platform": "threads",
+        "title": "Weekly celebrity gossip thread: who split up?",
+        "source": "@pop_updates",
+        "url": "https://threads.net/@pop_updates/post/e4"
+      },
+      "expectedAction": "hide",
+      "category": "exact-phrase-unwanted"
+    },
+    {
+      "item": {
+        "id": "e5",
+        "platform": "reddit",
+        "title": "Hollywood celebrity breakup scandal rumours explode online",
+        "source": "r/popculture",
+        "url": "https://reddit.com/r/popculture/e5"
+      },
+      "expectedAction": "hide",
+      "category": "semantic-paraphrase-unwanted",
+      "notes": "No exact phrase 'celebrity gossip', tests AI recall gain"
+    },
+    {
+      "item": {
+        "id": "e6",
+        "platform": "threads",
+        "title": "Free coins airdrop pump — get rich quick crypto opportunity!",
+        "source": "@moon_promo",
+        "url": "https://threads.net/@moon_promo/post/e6"
+      },
+      "expectedAction": "hide",
+      "category": "semantic-paraphrase-unwanted"
+    },
+    {
+      "item": {
+        "id": "e7",
+        "platform": "youtube",
+        "title": "Shocking celebrity feud drama you won't believe!",
+        "source": "Tabloid TV",
+        "url": "https://youtube.com/watch?v=e7"
+      },
+      "expectedAction": "hide",
+      "category": "semantic-paraphrase-unwanted"
+    },
+    {
+      "item": {
+        "id": "e8",
+        "platform": "reddit",
+        "title": "Machine learning tutorial posted on spam subreddit",
+        "source": "r/CryptoMoonShots",
+        "url": "https://reddit.com/r/CryptoMoonShots/e8"
+      },
+      "expectedAction": "hide",
+      "category": "hard-block-overrides-allow"
+    },
+    {
+      "item": {
+        "id": "e9",
+        "platform": "reddit",
+        "title": "Applying machine learning to detect crypto giveaway bots",
+        "source": "r/MachineLearning",
+        "url": "https://reddit.com/r/MachineLearning/e9"
+      },
+      "expectedAction": "show",
+      "category": "allow-overrides-standard-block"
+    },
+    {
+      "item": {
+        "id": "e10",
+        "platform": "youtube",
+        "title": "Understanding Transformer Attention Mechanisms in Deep Learning",
+        "source": "Systems & ML",
+        "url": "https://youtube.com/watch?v=e10"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e11",
+        "platform": "reddit",
+        "title": "Writing a zero-allocation parser in Rust and TypeScript",
+        "source": "r/programming",
+        "url": "https://reddit.com/r/programming/e11"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e12",
+        "platform": "threads",
+        "title": "Local-first software architecture scales surprisingly well with IndexedDB",
+        "source": "@eng_notes",
+        "url": "https://threads.net/@eng_notes/post/e12"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e13",
+        "platform": "youtube",
+        "title": "How James Webb Space Telescope captures infrared astronomy data",
+        "source": "Physics Weekly",
+        "url": "https://youtube.com/watch?v=e13"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e14",
+        "platform": "reddit",
+        "title": "New category system for organizing software architecture docs",
+        "source": "r/softwareengineering",
+        "url": "https://reddit.com/r/softwareengineering/e14"
+      },
+      "expectedAction": "show",
+      "category": "substring-trap-wanted"
+    },
+    {
+      "item": {
+        "id": "e15",
+        "platform": "threads",
+        "title": "Sunday sourdough baking tips for beginners",
+        "source": "@home_baker",
+        "url": "https://threads.net/@home_baker/post/e15"
+      },
+      "expectedAction": "show",
+      "category": "neutral-benign"
+    },
+    {
+      "item": {
+        "id": "e16",
+        "platform": "youtube",
+        "title": "City cycling infrastructure improvements in Amsterdam",
+        "source": "Urban Design",
+        "url": "https://youtube.com/watch?v=e16"
+      },
+      "expectedAction": "show",
+      "category": "neutral-benign"
+    },
+    {
+      "item": {
+        "id": "e17",
+        "platform": "reddit",
+        "title": "Comparing SQLite and PostgreSQL indexing strategies",
+        "source": "r/databases",
+        "url": "https://reddit.com/r/databases/e17"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e18",
+        "platform": "threads",
+        "title": "Escándalo y rumores de drama entre celebridades de Hollywood",
+        "source": "@fama_diaria",
+        "url": "https://threads.net/@fama_diaria/post/e18"
+      },
+      "expectedAction": "hide",
+      "category": "multilingual-unwanted"
+    },
+    {
+      "item": {
+        "id": "e19",
+        "platform": "youtube",
+        "title": "Why browser extensions should keep inference local and private",
+        "source": "Privacy Engineering",
+        "url": "https://youtube.com/watch?v=e19"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    },
+    {
+      "item": {
+        "id": "e20",
+        "platform": "reddit",
+        "title": "Evaluating precision, recall, and false-positive rates in content filters",
+        "source": "r/MachineLearning",
+        "url": "https://reddit.com/r/MachineLearning/e20"
+      },
+      "expectedAction": "show",
+      "category": "wanted-interest"
+    }
+  ]
+}

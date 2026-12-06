@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Curate — Local Content Filter",
+  "version": "0.1.0",
+  "description": "Local-first, explainable content filtering for Reddit, YouTube, and Threads.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": [
+    "*://*.reddit.com/*",
+    "*://*.youtube.com/*",
+    "*://*.threads.net/*",
+    "*://*.threads.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.reddit.com/*",
+        "*://*.youtube.com/*",
+        "*://*.threads.net/*",
+        "*://*.threads.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Curate",
+    "default_popup": "popup.html"
+  },
+  "externally_connectable": {
+    "matches": ["http://localhost:*/*", "http://127.0.0.1:*/*"]
+  }
+}
