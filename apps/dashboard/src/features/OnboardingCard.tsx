@@ -37,14 +37,15 @@ export function OnboardingCard({ onComplete, onSkip }: OnboardingCardProps) {
     <section className="card notice">
       <div className="between">
         <div>
-          <h2>Welcome to Curate — Quick Local Setup</h2>
+          <h2>Welcome to Curate — Choose How You Want to Start</h2>
           <p className="muted">
-            Configure your initial platforms, interests, and deterministic block rules. Everything
-            stays locally in your browser.
+            Configure starter rules below, or skip setup and go straight to dismissing posts on
+            Reddit, YouTube, or Threads so Curate automatically detects recurring keywords, topics,
+            and sources for your approval.
           </p>
         </div>
         <button type="button" className="btn secondary" onClick={() => void onSkip()}>
-          Skip
+          Start by Dismissing on Feeds
         </button>
       </div>
 

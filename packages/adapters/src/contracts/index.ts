@@ -1,4 +1,11 @@
-import type { ContentItem, FilterDecision, Platform } from "@curate/domain";
+import type { ContentItem, FeedbackAction, FilterDecision, Platform } from "@curate/domain";
+
+export interface NativeFeedbackSignal {
+  item: ContentItem;
+  element: HTMLElement;
+  action: FeedbackAction;
+  label: string;
+}
 
 export interface SiteAdapter {
   readonly platform: Platform;
@@ -8,6 +15,8 @@ export interface SiteAdapter {
   extract(element: HTMLElement): ContentItem | null;
 
   observe(callback: (element: HTMLElement) => void): () => void;
+
+  observeNativeFeedback?(callback: (signal: NativeFeedbackSignal) => void): () => void;
 
   applyDecision(element: HTMLElement, decision: FilterDecision): void;
 

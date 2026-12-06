@@ -1,3 +1,4 @@
+import type { RuleSuggestion } from "@curate/domain";
 import type {
   ContentScriptRequest,
   CurateStateSnapshot,
@@ -98,6 +99,60 @@ function renderHiddenItems(
   }
 }
 
+function renderSuggestions(
+  sectionEl: HTMLElement,
+  countEl: HTMLElement,
+  listEl: HTMLUListElement,
+  suggestions: readonly RuleSuggestion[],
+  onApprove: (id: string) => void,
+  onReject: (id: string) => void,
+): void {
+  const pending = suggestions.filter((s) => s.status === "pending");
+  countEl.textContent = String(pending.length);
+  listEl.innerHTML = "";
+
+  if (pending.length === 0) {
+    sectionEl.hidden = true;
+    return;
+  }
+
+  sectionEl.hidden = false;
+  for (const s of pending.slice(0, 3)) {
+    const li = document.createElement("li");
+    li.className = "hidden-item";
+
+    const title = document.createElement("div");
+    title.className = "hidden-title";
+    title.textContent = `Block "${s.value}" (${s.type.replace("blocked_", "")})`;
+
+    const reason = document.createElement("div");
+    reason.className = "hidden-reason";
+    reason.textContent = `Seen in ${s.distinctContentCount} dismissed posts (${s.platforms.join(", ")})`;
+
+    const actions = document.createElement("div");
+    actions.className = "hidden-actions";
+
+    const approveBtn = document.createElement("button");
+    approveBtn.type = "button";
+    approveBtn.className = "approve-btn";
+    approveBtn.textContent = "Approve";
+    approveBtn.addEventListener("click", () => onApprove(s.id));
+
+    const rejectBtn = document.createElement("button");
+    rejectBtn.type = "button";
+    rejectBtn.className = "reject-btn";
+    rejectBtn.textContent = "Reject";
+    rejectBtn.addEventListener("click", () => onReject(s.id));
+
+    actions.appendChild(approveBtn);
+    actions.appendChild(rejectBtn);
+    li.appendChild(title);
+    li.appendChild(reason);
+    li.appendChild(actions);
+    listEl.appendChild(li);
+  }
+}
+
 async function initPopup(): Promise<void> {
   const toggleEl = document.getElementById("global-toggle") as HTMLInputElement | null;
   const platformEl = document.getElementById("platform-status");
@@ -105,6 +160,9 @@ async function initPopup(): Promise<void> {
   const rulesCountEl = document.getElementById("rules-count");
   const hiddenCountEl = document.getElementById("hidden-count");
   const hiddenListEl = document.getElementById("hidden-list") as HTMLUListElement | null;
+  const suggestionsSectionEl = document.getElementById("suggestions-section");
+  const suggestionsCountEl = document.getElementById("suggestions-count");
+  const suggestionsListEl = document.getElementById("suggestions-list") as HTMLUListElement | null;
   const refreshBtn = document.getElementById("refresh-btn");
   const dashboardBtn = document.getElementById("open-dashboard-btn");
   const statusMessageEl = document.getElementById("status-message");
@@ -129,6 +187,38 @@ async function initPopup(): Promise<void> {
       rulesCountEl.textContent = String(enabledRules);
       engineEl.textContent =
         stateResp.data.engineMode === "rule-based" ? "Rule-based" : "Hybrid (Exp)";
+
+      if (suggestionsSectionEl && suggestionsCountEl && suggestionsListEl) {
+        renderSuggestions(
+          suggestionsSectionEl,
+          suggestionsCountEl,
+          suggestionsListEl,
+          stateResp.data.suggestions,
+          async (id) => {
+            const resp = await sendBackgroundMessage({
+              type: "APPROVE_SUGGESTION",
+              payload: { id },
+            });
+            if (resp.ok) {
+              setStatus("Approved suggestion into active filtering rules.");
+              if (activeTabId !== null) {
+                await sendTabMessage(activeTabId, { type: "REFRESH_FILTERING" });
+              }
+            } else {
+              setStatus(resp.error.message);
+            }
+            await loadState();
+          },
+          async (id) => {
+            const resp = await sendBackgroundMessage({
+              type: "REJECT_SUGGESTION",
+              payload: { id },
+            });
+            setStatus(resp.ok ? "Rejected suggestion." : resp.error.message);
+            await loadState();
+          },
+        );
+      }
     } else {
       setStatus(stateResp.error.message);
     }

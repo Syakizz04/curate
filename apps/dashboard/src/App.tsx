@@ -81,9 +81,37 @@ export function App({ client: injectedClient }: AppProps) {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="brand">
-          <h1>Curate</h1>
-          <p>Local-first feed control</p>
+        <div className="brand row" style={{ gap: 10 }}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            width="30"
+            height="30"
+            fill="none"
+            aria-hidden="true"
+            style={{ flexShrink: 0 }}
+          >
+            <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#dash-curate-grad)" />
+            <path d="M6.5 7.5H17.5L13.5 12.2V16.8L10.5 15.3V12.2L6.5 7.5Z" fill="#ffffff" />
+            <circle cx="17.2" cy="16.2" r="2.1" fill="#38bdf8" />
+            <defs>
+              <linearGradient
+                id="dash-curate-grad"
+                x1="2"
+                y1="2"
+                x2="22"
+                y2="22"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stopColor="#3b82f6" />
+                <stop offset="1" stopColor="#6366f1" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <h1>Curate</h1>
+            <p>Local-first feed control</p>
+          </div>
         </div>
 
         <nav className="nav" aria-label="Dashboard sections">

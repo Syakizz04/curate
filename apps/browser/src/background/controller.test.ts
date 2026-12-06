@@ -128,4 +128,49 @@ describe("apps/browser BackgroundController", () => {
     expect(imported.ok).toBe(true);
     expect(await storageB.rules.list()).toHaveLength(1);
   });
+
+  it("auto-generates pending rule suggestions from direct dismissals without activating rules silently", async () => {
+    const storage = new MemoryStorage();
+    const controller = new BackgroundController({
+      storage,
+      storageBackend: "memory",
+      now: () => NOW,
+    });
+
+    await controller.handleMessage({
+      type: "RECORD_FEEDBACK",
+      payload: {
+        id: "fb-d1",
+        contentId: "r-1",
+        platform: "reddit",
+        action: "dismiss",
+        title: "Dropshipping hustle secrets exposed",
+        source: "r/hustlebros",
+        createdAt: NOW,
+      },
+    });
+    await controller.handleMessage({
+      type: "RECORD_FEEDBACK",
+      payload: {
+        id: "fb-d2",
+        contentId: "r-2",
+        platform: "reddit",
+        action: "dismiss",
+        title: "Dropshipping hustle blueprint 2026",
+        source: "r/hustlebros",
+        createdAt: NOW,
+      },
+    });
+
+    // Zero rules configured upfront — suggestions are automatically ready for approval,
+    // while active rules remain empty until the user explicitly approves.
+    expect(await storage.rules.list()).toHaveLength(0);
+    const suggestions = await storage.suggestions.list();
+    expect(
+      suggestions.some((s) => s.status === "pending" && s.value === "dropshipping hustle"),
+    ).toBe(true);
+    expect(suggestions.some((s) => s.status === "pending" && s.value === "r/hustlebros")).toBe(
+      true,
+    );
+  });
 });

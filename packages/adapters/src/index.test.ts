@@ -228,4 +228,27 @@ describe("@curate/adapters ThreadsAdapter", () => {
 
     disconnect();
   });
+
+  it("strips Threads UI chrome like Translate, Follow, timestamps, and buttons from extracted text", () => {
+    setUrl("https://www.threads.net/");
+    document.body.innerHTML = `
+      <section>
+        <article id="th-ui">
+          <a href="/@my_user">my_user</a>
+          <div dir="auto">2h</div>
+          <div dir="auto">Actual post body about Rust async runtimes</div>
+          <div dir="auto">Translate</div>
+          <button type="button"><span dir="auto">Follow</span></button>
+          <div role="button"><span dir="auto">Reply</span></div>
+          <div dir="auto">142</div>
+          <a href="/@my_user/post/P300">2h</a>
+        </article>
+      </section>
+    `;
+
+    const adapter = new ThreadsAdapter();
+    const extracted = adapter.extract(document.getElementById("th-ui")!);
+    expect(extracted?.title).toBe("Actual post body about Rust async runtimes");
+    expect(extracted?.description).toBeUndefined();
+  });
 });

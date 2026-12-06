@@ -38,9 +38,21 @@ export function scoreCandidate(candidate: CandidatePatternAggregate): number {
   }
 
   const platformFocusBonus = candidate.platforms.length === 1 ? 0.05 : 0.02;
+  const liftAdjustment =
+    candidate.contrastiveLift !== undefined
+      ? candidate.contrastiveLift >= 3
+        ? 0.08
+        : candidate.contrastiveLift < 1.5
+          ? -0.1
+          : 0
+      : 0;
 
   return Number(
-    clamp(distinctScore + eventScore + specificityBonus + platformFocusBonus, 0.1, 0.95).toFixed(3),
+    clamp(
+      distinctScore + eventScore + specificityBonus + platformFocusBonus + liftAdjustment,
+      0.1,
+      0.95,
+    ).toFixed(3),
   );
 }
 
@@ -55,7 +67,12 @@ function buildSuggestionReason(candidate: CandidatePatternAggregate): string {
           ? "hashtag"
           : "keyword";
 
-  return `Recurring ${kind} "${candidate.value}" appeared in ${candidate.distinctContentCount} distinct hidden/reported posts (${candidate.occurrenceCount} feedback events) on ${platformText}.`;
+  const liftNote =
+    candidate.contrastiveLift !== undefined && candidate.contrastiveLift >= 2
+      ? ` (${candidate.contrastiveLift}x more frequent than in normal feed posts)`
+      : "";
+
+  return `Recurring ${kind} "${candidate.value}" appeared in ${candidate.distinctContentCount} distinct hidden/reported posts (${candidate.occurrenceCount} feedback events) on ${platformText}${liftNote}.`;
 }
 
 export interface RankSuggestionsOptions extends GenerateCandidatesOptions {

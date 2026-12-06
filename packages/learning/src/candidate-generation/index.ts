@@ -10,6 +10,11 @@ import type {
 import { analyzeFeedbackEvents } from "../feedback-analysis/index.js";
 import { extractPatternsFromEvent } from "../pattern-extraction/index.js";
 
+export interface BackgroundTermStats {
+  totalDocuments: number;
+  patternDocCounts: Record<string, number>;
+}
+
 export interface CandidatePatternAggregate {
   key: string;
   type: Extract<RuleType, "blocked_keyword" | "blocked_phrase" | "blocked_source">;
@@ -21,6 +26,8 @@ export interface CandidatePatternAggregate {
   examples: SuggestionEvidence[];
   isHashtag: boolean;
   conflictsWithInterests: boolean;
+  /** Contrastive enrichment ratio: P(term | dismissed) / P(term | seen feed). */
+  contrastiveLift?: number;
 }
 
 export interface GenerateCandidatesOptions {
@@ -28,6 +35,7 @@ export interface GenerateCandidatesOptions {
   rules: readonly FilterRule[];
   existingSuggestions?: readonly RuleSuggestion[];
   interests?: readonly string[];
+  backgroundStats?: BackgroundTermStats;
   minDistinctContent?: number;
   newEvidenceDeltaForRejected?: number;
 }
@@ -169,6 +177,10 @@ export function generateCandidateAggregates(
     }
   }
 
+  const distinctNegativePosts = new Set(negativeEvents.map((e) => e.contentId)).size;
+  const bg = options.backgroundStats;
+  const hasUsableBackground = bg !== undefined && bg.totalDocuments >= 10;
+
   const candidates: CandidatePatternAggregate[] = [];
 
   for (const [key, bucket] of buckets.entries()) {
@@ -206,6 +218,21 @@ export function generateCandidateAggregates(
       continue;
     }
 
+    // Contrastive lift filter (language-agnostic): suppress ubiquitous feed words/phrases
+    // that appear across normal posts at nearly the same rate as in dismissed posts.
+    let contrastiveLift: number | undefined;
+    if (hasUsableBackground && bucket.type !== "blocked_source") {
+      const bgCount = bg.patternDocCounts[key] ?? 0;
+      const bgRate = bgCount / bg.totalDocuments;
+      const smoothedBgRate = (bgCount + 1) / (bg.totalDocuments + 2);
+      const dismissedRate = distinctContentCount / Math.max(1, distinctNegativePosts);
+      contrastiveLift = Number((dismissedRate / smoothedBgRate).toFixed(2));
+
+      if (bgRate >= 0.25 && contrastiveLift < 1.8) {
+        continue;
+      }
+    }
+
     candidates.push({
       key,
       type: bucket.type,
@@ -217,6 +244,7 @@ export function generateCandidateAggregates(
       examples: bucket.examples,
       isHashtag: bucket.isHashtag,
       conflictsWithInterests,
+      ...(contrastiveLift !== undefined ? { contrastiveLift } : {}),
     });
   }
 

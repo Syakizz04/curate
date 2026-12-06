@@ -1,5 +1,9 @@
-import type { ContentItem, FilterDecision, Platform } from "@curate/domain";
-import type { AdapterRuntimeOptions, SiteAdapter } from "../contracts/index.js";
+import type { ContentItem, FeedbackAction, FilterDecision, Platform } from "@curate/domain";
+import type {
+  AdapterRuntimeOptions,
+  NativeFeedbackSignal,
+  SiteAdapter,
+} from "../contracts/index.js";
 
 export const CURATE_ATTR_HIDDEN = "data-curate-hidden";
 export const CURATE_ATTR_PREV_DISPLAY = "data-curate-prev-display";
@@ -90,6 +94,163 @@ export abstract class BaseSiteAdapter implements SiteAdapter {
 
   protected getNavigationEvents(): readonly string[] {
     return ["popstate"];
+  }
+
+  /**
+   * Override in platform adapters to classify clicks on native site controls
+   * (e.g., Reddit "Show fewer posts like this" / "Don't recommend ...", YouTube "Not interested").
+   */
+  protected classifyNativeAction(
+    _label: string,
+    _target: HTMLElement,
+  ): { action: FeedbackAction; label: string; extractedSource?: string } | null {
+    return null;
+  }
+
+  /**
+   * Observes native platform feedback actions (Hide, Show fewer posts like this,
+   * Don't recommend, Mute, Report) including controls inside open Shadow DOM or portaled menus.
+   */
+  public observeNativeFeedback(callback: (signal: NativeFeedbackSignal) => void): () => void {
+    const INTERACTION_TTL_MS = 60_000;
+    let lastInteracted: { item: ContentItem; element: HTMLElement; timestamp: number } | null =
+      null;
+
+    const findPostInPath = (path: EventTarget[]): HTMLElement | null => {
+      const selector = this.getItemSelector();
+      for (const node of path) {
+        if (!isHtmlElement(node)) continue;
+        if (this.isCandidateElement(node)) {
+          return node;
+        }
+        const closest = node.closest(selector);
+        if (isHtmlElement(closest) && this.isCandidateElement(closest)) {
+          return closest;
+        }
+      }
+      return null;
+    };
+
+    const findInteractiveLabel = (
+      path: EventTarget[],
+    ): { el: HTMLElement; label: string } | null => {
+      for (const node of path) {
+        if (!isHtmlElement(node)) continue;
+        // Ignore Curate's own inline controls so they aren't double-counted as native actions
+        if (node.closest('[data-curate-controls="true"]')) {
+          return null;
+        }
+        const tag = node.tagName.toLowerCase();
+        const role = (node.getAttribute("role") ?? "").toLowerCase();
+        const isInteractive =
+          tag === "button" ||
+          tag === "a" ||
+          tag === "li" ||
+          tag === "faceplate-tracker" ||
+          tag === "tp-yt-paper-item" ||
+          tag === "ytd-menu-service-item-renderer" ||
+          role === "menuitem" ||
+          role === "button" ||
+          role === "option" ||
+          node.getAttribute("tabindex") === "0";
+
+        if (!isInteractive) continue;
+
+        const text = cleanText(
+          node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent,
+        );
+        if (text.length > 0 && text.length <= 160) {
+          return { el: node, label: text };
+        }
+      }
+      return null;
+    };
+
+    const handleClick = (event: Event) => {
+      try {
+        const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+        const fallbackTarget = event.target ? [event.target] : [];
+        const fullPath = path.length > 0 ? path : fallbackTarget;
+
+        // Track which feed post the user is currently interacting with (even before a portaled menu opens)
+        const postEl = findPostInPath(fullPath);
+        if (postEl) {
+          const extracted = this.extract(postEl);
+          if (extracted) {
+            lastInteracted = {
+              item: extracted,
+              element: postEl,
+              timestamp: Date.now(),
+            };
+          }
+        }
+
+        const interactive = findInteractiveLabel(fullPath);
+        if (!interactive) {
+          return;
+        }
+
+        const classified = this.classifyNativeAction(interactive.label, interactive.el);
+        if (!classified) {
+          return;
+        }
+
+        let resolvedElement: HTMLElement | null = postEl;
+        let resolvedItem: ContentItem | null = postEl ? this.extract(postEl) : null;
+
+        if (
+          !resolvedItem &&
+          lastInteracted &&
+          Date.now() - lastInteracted.timestamp <= INTERACTION_TTL_MS
+        ) {
+          resolvedItem = lastInteracted.item;
+          resolvedElement = lastInteracted.element;
+        }
+
+        if (!resolvedItem && classified.extractedSource) {
+          resolvedItem = {
+            id: `${this.platform}:source:${createStableHash(classified.extractedSource)}`,
+            platform: this.platform,
+            title: classified.label,
+            source: classified.extractedSource,
+            url: this.win.location?.href || "",
+          };
+          resolvedElement = interactive.el;
+        }
+
+        if (!resolvedItem || !resolvedElement) {
+          return;
+        }
+
+        const enrichedItem: ContentItem =
+          classified.extractedSource && !resolvedItem.source
+            ? { ...resolvedItem, source: classified.extractedSource }
+            : classified.extractedSource
+              ? { ...resolvedItem, source: classified.extractedSource }
+              : resolvedItem;
+
+        // Refresh timestamp so follow-up clicks (e.g. "Show fewer posts" -> "Don't recommend r/x") stay linked
+        lastInteracted = {
+          item: enrichedItem,
+          element: resolvedElement,
+          timestamp: Date.now(),
+        };
+
+        callback({
+          item: enrichedItem,
+          element: resolvedElement,
+          action: classified.action,
+          label: classified.label,
+        });
+      } catch {
+        // Never allow native feedback observation to interfere with page interactions.
+      }
+    };
+
+    this.doc.addEventListener("click", handleClick, true);
+    return () => {
+      this.doc.removeEventListener("click", handleClick, true);
+    };
   }
 
   protected isCandidateElement(element: HTMLElement): boolean {

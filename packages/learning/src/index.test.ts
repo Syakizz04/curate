@@ -196,4 +196,46 @@ describe("@curate/learning feedback-driven suggestion pipeline", () => {
     expect(reverted.status).toBe("rejected");
     expect(removedRuleId).toBe(rule.id);
   });
+
+  it("filters Malay/English stopwords, UI chrome (translate), and ubiquitous feed terms via contrastive lift", () => {
+    const feedback: FeedbackEvent[] = [
+      makeFeedback({
+        id: "f1",
+        contentId: "c1",
+        platform: "threads",
+        title: "tak nak tengok drama politik lagi translate",
+        description: "zzzzcommonword forex scammer",
+      }),
+      makeFeedback({
+        id: "f2",
+        contentId: "c2",
+        platform: "threads",
+        title: "memang tak nak baca forex scammer translate",
+        description: "zzzzcommonword semua orang dah tahu",
+      }),
+    ];
+
+    // Simulate 20 normal feed posts where "zzzzcommonword" appears in 16 of them (80% background rate)
+    // while "forex scammer" only appears in 1 normal post (5% background rate).
+    const suggestions = generateRankedSuggestions({
+      feedback,
+      rules: [],
+      backgroundStats: {
+        totalDocuments: 20,
+        patternDocCounts: {
+          "blocked_keyword::zzzzcommonword": 16,
+          "blocked_phrase::forex scammer": 1,
+          "blocked_keyword::forex": 1,
+          "blocked_keyword::scammer": 1,
+        },
+      },
+    });
+
+    const values = suggestions.map((s) => s.value);
+    expect(values).not.toContain("tak");
+    expect(values).not.toContain("nak");
+    expect(values).not.toContain("translate");
+    expect(values).not.toContain("zzzzcommonword");
+    expect(values).toContain("forex scammer");
+  });
 });

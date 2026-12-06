@@ -12,9 +12,11 @@ import {
 } from "@curate/domain";
 import {
   approveSuggestion,
+  extractBackgroundPatternKeys,
   generateRankedSuggestions,
   rejectSuggestion,
   revertApprovedSuggestion,
+  type BackgroundTermStats,
 } from "@curate/learning";
 import { CurateError, noopLogger, type Logger } from "@curate/shared";
 import type { CurateStorage } from "@curate/storage";
@@ -33,6 +35,7 @@ export interface SuggestionHooks {
     rules: readonly FilterRule[];
     existingSuggestions: readonly RuleSuggestion[];
     interests: readonly string[];
+    backgroundStats?: BackgroundTermStats;
   }): RuleSuggestion[];
   approveSuggestion(
     suggestion: RuleSuggestion,
@@ -65,6 +68,9 @@ export class BackgroundController {
   private readonly suggestionHooks: SuggestionHooks | undefined;
   private readonly now: () => string;
   private lastError: string | null = null;
+  private readonly observedContentIds = new Set<string>();
+  private backgroundDocCount = 0;
+  private readonly backgroundPatternCounts = new Map<string, number>();
 
   constructor(options: BackgroundControllerOptions) {
     this.storage = options.storage;
@@ -80,6 +86,7 @@ export class BackgroundController {
           rules: input.rules,
           existingSuggestions: input.existingSuggestions,
           interests: input.interests,
+          ...(input.backgroundStats ? { backgroundStats: input.backgroundStats } : {}),
           now: this.now,
         }),
       approveSuggestion: (suggestion, activeRules, edits) =>
@@ -214,33 +221,21 @@ export class BackgroundController {
             maxItems: settings.retention.maxFeedbackItems,
           });
 
+          // Automatically refresh pending suggestions so users can go straight to dismissing
+          // on websites without setting up rules first. Active rules are never modified silently.
+          await this.refreshPendingSuggestions();
+
           return { ok: true, data: sanitized };
         }
 
         case "DELETE_FEEDBACK": {
           await this.storage.feedback.delete(request.payload.id);
+          await this.refreshPendingSuggestions();
           return { ok: true, data: { deletedId: request.payload.id } };
         }
 
         case "GENERATE_SUGGESTIONS": {
-          if (!this.suggestionHooks) {
-            return { ok: true, data: await this.storage.suggestions.list() };
-          }
-          const [feedback, rules, existingSuggestions, interests] = await Promise.all([
-            this.storage.feedback.list(),
-            this.storage.rules.list(),
-            this.storage.suggestions.list(),
-            this.storage.interests.get(),
-          ]);
-
-          const updated = this.suggestionHooks.generateSuggestions({
-            feedback,
-            rules,
-            existingSuggestions,
-            interests: interests.interests.map((item) => item.label),
-          });
-          await this.storage.suggestions.saveMany(updated);
-          return { ok: true, data: await this.storage.suggestions.list() };
+          return { ok: true, data: await this.refreshPendingSuggestions() };
         }
 
         case "APPROVE_SUGGESTION": {
@@ -411,7 +406,41 @@ export class BackgroundController {
     }
   }
 
+  private observeItemForBackgroundStats(item: ContentItem): void {
+    if (this.observedContentIds.has(item.id)) {
+      return;
+    }
+    this.observedContentIds.add(item.id);
+    if (this.observedContentIds.size > 2000) {
+      const oldest = this.observedContentIds.values().next().value;
+      if (oldest !== undefined) {
+        this.observedContentIds.delete(oldest);
+      }
+    }
+
+    this.backgroundDocCount += 1;
+    const keys = extractBackgroundPatternKeys(item);
+    for (const key of keys) {
+      if (this.backgroundPatternCounts.size >= 3000 && !this.backgroundPatternCounts.has(key)) {
+        continue;
+      }
+      this.backgroundPatternCounts.set(key, (this.backgroundPatternCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  private getBackgroundStats(): BackgroundTermStats {
+    const patternDocCounts: Record<string, number> = {};
+    for (const [key, count] of this.backgroundPatternCounts.entries()) {
+      patternDocCounts[key] = count;
+    }
+    return {
+      totalDocuments: this.backgroundDocCount,
+      patternDocCounts,
+    };
+  }
+
   private async evaluateItem(item: ContentItem): Promise<FilterDecision> {
+    this.observeItemForBackgroundStats(item);
     const [settings, rules] = await Promise.all([
       this.storage.settings.get(),
       this.storage.rules.list(),
@@ -439,6 +468,9 @@ export class BackgroundController {
   }
 
   private async evaluateItems(items: readonly ContentItem[]): Promise<FilterDecision[]> {
+    for (const item of items) {
+      this.observeItemForBackgroundStats(item);
+    }
     const [settings, rules] = await Promise.all([
       this.storage.settings.get(),
       this.storage.rules.list(),
@@ -486,6 +518,40 @@ export class BackgroundController {
       suggestions,
       syncMetadata,
     };
+  }
+
+  private async refreshPendingSuggestions(): Promise<RuleSuggestion[]> {
+    if (!this.suggestionHooks) {
+      return this.storage.suggestions.list();
+    }
+
+    const [feedback, rules, existingSuggestions, interests] = await Promise.all([
+      this.storage.feedback.list(),
+      this.storage.rules.list(),
+      this.storage.suggestions.list(),
+      this.storage.interests.get(),
+    ]);
+
+    const updatedPending = this.suggestionHooks.generateSuggestions({
+      feedback,
+      rules,
+      existingSuggestions,
+      interests: interests.interests.map((item) => item.label),
+      backgroundStats: this.getBackgroundStats(),
+    });
+
+    const nextPendingIds = new Set(updatedPending.map((s) => s.id));
+    for (const existing of existingSuggestions) {
+      if (existing.status === "pending" && !nextPendingIds.has(existing.id)) {
+        await this.storage.suggestions.delete(existing.id);
+      }
+    }
+
+    if (updatedPending.length > 0) {
+      await this.storage.suggestions.saveMany(updatedPending);
+    }
+
+    return this.storage.suggestions.list();
   }
 
   private async bumpSyncRevision(): Promise<void> {

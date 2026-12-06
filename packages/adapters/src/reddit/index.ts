@@ -1,4 +1,4 @@
-import type { ContentItem } from "@curate/domain";
+import type { ContentItem, FeedbackAction } from "@curate/domain";
 import {
   BaseSiteAdapter,
   cleanText,
@@ -8,6 +8,7 @@ import {
 import type { AdapterRuntimeOptions } from "../contracts/index.js";
 
 const REDDIT_POST_SELECTOR = 'shreddit-post, [data-testid="post-container"], .thing.link';
+const SUBREDDIT_REGEX = /\b(r\/[A-Za-z0-9_]{2,32})\b/i;
 
 export class RedditAdapter extends BaseSiteAdapter {
   public readonly platform = "reddit" as const;
@@ -23,6 +24,55 @@ export class RedditAdapter extends BaseSiteAdapter {
 
   protected getItemSelector(): string {
     return REDDIT_POST_SELECTOR;
+  }
+
+  protected override classifyNativeAction(
+    label: string,
+  ): { action: FeedbackAction; label: string; extractedSource?: string } | null {
+    const lower = label.toLowerCase().replace(/[’']/g, "'");
+    const subMatch = label.match(SUBREDDIT_REGEX);
+    const extractedSource = subMatch?.[1];
+
+    if (lower.includes("show fewer posts like this")) {
+      return {
+        action: "not_interested",
+        label,
+        ...(extractedSource ? { extractedSource } : {}),
+      };
+    }
+
+    if (
+      lower.includes("don't recommend") ||
+      lower.includes("dont recommend") ||
+      lower.includes("do not recommend") ||
+      lower.startsWith("mute r/") ||
+      lower.includes("also mute") ||
+      lower.includes("mute community")
+    ) {
+      return {
+        action: "not_interested",
+        label,
+        ...(extractedSource ? { extractedSource } : {}),
+      };
+    }
+
+    if (lower === "hide" || lower === "hide post") {
+      return {
+        action: "hide",
+        label,
+        ...(extractedSource ? { extractedSource } : {}),
+      };
+    }
+
+    if (lower === "report" || lower === "report post") {
+      return {
+        action: "report",
+        label,
+        ...(extractedSource ? { extractedSource } : {}),
+      };
+    }
+
+    return null;
   }
 
   protected override isCandidateElement(element: HTMLElement): boolean {

@@ -1,4 +1,4 @@
-import type { ContentItem } from "@curate/domain";
+import type { ContentItem, FeedbackAction } from "@curate/domain";
 import {
   BaseSiteAdapter,
   cleanText,
@@ -8,7 +8,60 @@ import {
 import type { AdapterRuntimeOptions } from "../contracts/index.js";
 
 const THREADS_POST_SELECTOR =
-  'article, [data-pressable-container="true"], [data-testid="thread-post"]';
+  'article, [role="article"], [data-pressable-container="true"], [data-testid="thread-post"]';
+const THREADS_HANDLE_REGEX = /(@[A-Za-z0-9._]{1,32})/;
+
+const THREADS_UI_CHROME_EXACT = new Set([
+  "translate",
+  "see translation",
+  "see original",
+  "translated",
+  "follow",
+  "following",
+  "followed",
+  "reply",
+  "replies",
+  "repost",
+  "reposted",
+  "like",
+  "likes",
+  "share",
+  "more",
+  "sponsored",
+  "verified",
+  "edited",
+  "pinned",
+  "author",
+  "dismiss",
+  "mute",
+  "restrict",
+  "block",
+  "report",
+  "hide",
+  "not interested",
+  "just now",
+  "now",
+]);
+
+const RELATIVE_TIME_REGEX = /^\d+\s*(?:s|sec|m|min|h|hr|d|w|mo|y)$/i;
+const PURE_COUNTER_REGEX = /^\d+(?:[.,]\d+)?\s*[kmb]?$/i;
+
+function isThreadsUiChromeText(text: string): boolean {
+  const lower = text.toLowerCase().trim();
+  if (lower.length < 2) {
+    return true;
+  }
+  if (THREADS_UI_CHROME_EXACT.has(lower)) {
+    return true;
+  }
+  if (RELATIVE_TIME_REGEX.test(lower) || PURE_COUNTER_REGEX.test(lower)) {
+    return true;
+  }
+  if (lower.startsWith("reposted by ") || lower.startsWith("replying to ")) {
+    return true;
+  }
+  return false;
+}
 
 function extractThreadsPostId(urlString: string): string | null {
   try {
@@ -49,6 +102,45 @@ export class ThreadsAdapter extends BaseSiteAdapter {
     return THREADS_POST_SELECTOR;
   }
 
+  protected override classifyNativeAction(
+    label: string,
+  ): { action: FeedbackAction; label: string; extractedSource?: string } | null {
+    const lower = label.toLowerCase().replace(/[’']/g, "'");
+    const handleMatch = label.match(THREADS_HANDLE_REGEX);
+    const extractedSource = handleMatch?.[1];
+    const extra = extractedSource ? { extractedSource } : {};
+
+    if (
+      lower === "not interested" ||
+      lower.includes("not interested") ||
+      lower.includes("show less")
+    ) {
+      return { action: "not_interested", label, ...extra };
+    }
+
+    if (lower === "mute" || lower.startsWith("mute ")) {
+      return { action: "hide", label, ...extra };
+    }
+
+    if (lower === "restrict" || lower.startsWith("restrict ")) {
+      return { action: "hide", label, ...extra };
+    }
+
+    if (lower === "block" || lower.startsWith("block ")) {
+      return { action: "hide", label, ...extra };
+    }
+
+    if (lower === "hide" || lower === "hide post") {
+      return { action: "hide", label, ...extra };
+    }
+
+    if (lower === "report" || lower.startsWith("report ")) {
+      return { action: "report", label, ...extra };
+    }
+
+    return null;
+  }
+
   protected override isCandidateElement(element: HTMLElement): boolean {
     if (!element.matches(THREADS_POST_SELECTOR)) {
       return false;
@@ -68,7 +160,11 @@ export class ThreadsAdapter extends BaseSiteAdapter {
     const textCandidates: string[] = [];
     const bodyNodes = element.querySelectorAll('[data-testid="post-text"], [dir="auto"], p');
     for (const node of bodyNodes) {
-      if (node.closest('a[href^="/@"]')) {
+      if (
+        node.closest(
+          'a[href^="/@"], button, [role="button"], [role="menuitem"], time, [data-curate-controls="true"]',
+        )
+      ) {
         continue;
       }
       const text = cleanText(node.textContent);
@@ -76,6 +172,7 @@ export class ThreadsAdapter extends BaseSiteAdapter {
         text.length >= 2 &&
         text !== rawAuthor &&
         text !== normalizedHandle &&
+        !isThreadsUiChromeText(text) &&
         !textCandidates.includes(text)
       ) {
         textCandidates.push(text);

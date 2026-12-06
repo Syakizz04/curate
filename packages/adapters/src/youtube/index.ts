@@ -1,4 +1,4 @@
-import type { ContentItem } from "@curate/domain";
+import type { ContentItem, FeedbackAction } from "@curate/domain";
 import {
   BaseSiteAdapter,
   cleanText,
@@ -50,6 +50,23 @@ export class YouTubeAdapter extends BaseSiteAdapter {
 
   protected override getNavigationEvents(): readonly string[] {
     return ["popstate", "yt-navigate-finish"];
+  }
+
+  protected override classifyNativeAction(
+    label: string,
+  ): { action: FeedbackAction; label: string } | null {
+    const lower = label.toLowerCase().replace(/[’']/g, "'");
+    if (
+      lower === "not interested" ||
+      lower.includes("don't recommend channel") ||
+      lower.includes("dont recommend channel")
+    ) {
+      return { action: "not_interested", label };
+    }
+    if (lower === "report") {
+      return { action: "report", label };
+    }
+    return null;
   }
 
   protected override isCandidateElement(element: HTMLElement): boolean {

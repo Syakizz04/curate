@@ -9,9 +9,37 @@
   <body>
     <main class="popup">
       <header class="header">
-        <div>
-          <h1>Curate</h1>
-          <p class="subtitle">Local-first feed filter</p>
+        <div class="brand-row">
+          <svg
+            class="brand-logo"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            width="28"
+            height="28"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#popup-curate-grad)" />
+            <path d="M6.5 7.5H17.5L13.5 12.2V16.8L10.5 15.3V12.2L6.5 7.5Z" fill="#ffffff" />
+            <circle cx="17.2" cy="16.2" r="2.1" fill="#38bdf8" />
+            <defs>
+              <linearGradient
+                id="popup-curate-grad"
+                x1="2"
+                y1="2"
+                x2="22"
+                y2="22"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#3b82f6" />
+                <stop offset="1" stop-color="#6366f1" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <h1>Curate</h1>
+            <p class="subtitle">Local-first feed filter</p>
+          </div>
         </div>
         <label class="toggle" aria-label="Enable Curate filtering">
           <input id="global-toggle" type="checkbox" />
@@ -36,6 +64,13 @@
           <span class="label">Hidden on Tab</span>
           <strong id="hidden-count">0</strong>
         </div>
+      </section>
+
+      <section id="suggestions-section" class="hidden-section" hidden>
+        <div class="section-header">
+          <h2>Suggested Rules <span id="suggestions-count" class="pill-count">0</span></h2>
+        </div>
+        <ul id="suggestions-list" class="hidden-list"></ul>
       </section>
 
       <section class="hidden-section">
