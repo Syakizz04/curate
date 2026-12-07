@@ -1,6 +1,7 @@
 import { ALL_PLATFORMS, type Platform, type RuleSuggestion } from "@curate/domain";
 import { useState } from "react";
 import type { SuggestionApprovalEdits } from "../lib/extensionClient.js";
+import { formatPlatform, formatPlatforms, formatRuleType } from "../lib/formatters.js";
 
 interface SuggestionsPageProps {
   suggestions: RuleSuggestion[];
@@ -20,6 +21,7 @@ export function SuggestionsPage({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [editPlatforms, setEditPlatforms] = useState<Platform[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
 
   const startEdit = (suggestion: RuleSuggestion) => {
     setEditingId(suggestion.id);
@@ -31,6 +33,15 @@ export function SuggestionsPage({
     setEditPlatforms((prev) =>
       prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform],
     );
+  };
+
+  const handleAnalyze = async () => {
+    setAnalyzing(true);
+    try {
+      await onGenerate();
+    } finally {
+      setAnalyzing(false);
+    }
   };
 
   const pending = suggestions.filter((s) => s.status === "pending");
@@ -47,15 +58,20 @@ export function SuggestionsPage({
               never activate until you explicitly approve them.
             </p>
           </div>
-          <button type="button" className="btn" onClick={() => void onGenerate()}>
-            Analyze Feedback Now
+          <button
+            type="button"
+            className="btn"
+            disabled={analyzing}
+            onClick={() => void handleAnalyze()}
+          >
+            {analyzing ? "Analyzing..." : "Analyze Feedback Now"}
           </button>
         </div>
 
         {pending.length === 0 ? (
           <p className="muted">
-            No pending suggestions. Hide or dismiss recurring unwanted posts, then click "Analyze
-            Feedback Now".
+            No pending suggestions. Dismiss recurring unwanted posts on Reddit, YouTube, or Threads,
+            then click "Analyze Feedback Now".
           </p>
         ) : (
           pending.map((suggestion) => {
@@ -64,14 +80,15 @@ export function SuggestionsPage({
               <div key={suggestion.id} className="card" style={{ background: "var(--surface-2)" }}>
                 <div className="between">
                   <div className="row">
-                    <span className="badge">{suggestion.type}</span>
+                    <span className="badge outlined">{formatRuleType(suggestion.type)}</span>
                     <strong>{suggestion.value}</strong>
-                    <span className="badge warning">
-                      Confidence: {Math.round(suggestion.confidence * 100)}%
+                    <span className="badge">
+                      Confidence {Math.round(suggestion.confidence * 100)}%
                     </span>
                   </div>
-                  <span className="muted">
-                    {suggestion.distinctContentCount} posts · {suggestion.platforms.join(", ")}
+                  <span className="subtle-text">
+                    {suggestion.distinctContentCount} posts ·{" "}
+                    {formatPlatforms(suggestion.platforms)}
                   </span>
                 </div>
 
@@ -79,11 +96,11 @@ export function SuggestionsPage({
 
                 {suggestion.examples && suggestion.examples.length > 0 ? (
                   <div>
-                    <small className="muted">Supporting examples:</small>
+                    <span className="subtle-text">Supporting examples:</span>
                     <ul style={{ margin: "4px 0 0 18px", color: "var(--muted)" }}>
                       {suggestion.examples.slice(0, 3).map((ex) => (
                         <li key={ex.feedbackId}>
-                          [{ex.platform}] {ex.title ?? ex.source ?? ex.contentId}
+                          [{formatPlatform(ex.platform)}] {ex.title ?? ex.source ?? ex.contentId}
                         </li>
                       ))}
                     </ul>
@@ -94,6 +111,7 @@ export function SuggestionsPage({
                   <div className="card" style={{ background: "var(--surface)" }}>
                     <input
                       type="text"
+                      aria-label="Edit suggestion value"
                       value={editValue}
                       onChange={(e) => setEditValue(e.target.value)}
                     />
@@ -105,7 +123,7 @@ export function SuggestionsPage({
                             checked={editPlatforms.includes(p)}
                             onChange={() => togglePlatform(p)}
                           />
-                          <span>{p}</span>
+                          <span>{formatPlatform(p)}</span>
                         </label>
                       ))}
                     </div>
@@ -167,44 +185,46 @@ export function SuggestionsPage({
       {reviewed.length > 0 ? (
         <section className="card">
           <h3>Reviewed Suggestions</h3>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Status</th>
-                <th>Rule</th>
-                <th>Platforms</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reviewed.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    <span className={`badge ${s.status === "approved" ? "success" : "danger"}`}>
-                      {s.status}
-                    </span>
-                  </td>
-                  <td>
-                    {s.type}: <strong>{s.value}</strong>
-                  </td>
-                  <td>{s.platforms.join(", ")}</td>
-                  <td>
-                    {s.status === "approved" ? (
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => void onRevert(s.id)}
-                      >
-                        Reverse Approval
-                      </button>
-                    ) : (
-                      <span className="muted">Suppressed until new evidence</span>
-                    )}
-                  </td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Rule</th>
+                  <th>Platforms</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {reviewed.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <span className={`badge ${s.status === "approved" ? "solid" : "outlined"}`}>
+                        {s.status === "approved" ? "● Approved" : "✕ Rejected"}
+                      </span>
+                    </td>
+                    <td>
+                      {formatRuleType(s.type)}: <strong>{s.value}</strong>
+                    </td>
+                    <td>{formatPlatforms(s.platforms)}</td>
+                    <td>
+                      {s.status === "approved" ? (
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={() => void onRevert(s.id)}
+                        >
+                          Reverse Approval
+                        </button>
+                      ) : (
+                        <span className="subtle-text">Suppressed until new evidence</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ) : null}
     </>

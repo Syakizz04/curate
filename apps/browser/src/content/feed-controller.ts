@@ -2,9 +2,9 @@ import type { NativeFeedbackSignal, SiteAdapter } from "@curate/adapters";
 import type { ContentItem, FeedbackAction, FeedbackEvent, FilterDecision } from "@curate/domain";
 import { noopLogger, type Logger } from "@curate/shared";
 import type { HiddenItemSummary, TabStatusResponse } from "../messaging/index.js";
-import { createCurateLogoElement } from "../shared/logo.js";
+import { createIsolatedDismissControl, type IsolatedDismissControl } from "../shared/logo.js";
 
-const CURATE_CONTROLS_ATTR = "data-curate-controls";
+const DEFAULT_UNDO_TIMEOUT_MS = 4000;
 
 export interface FeedControllerDeps {
   adapter: SiteAdapter;
@@ -12,6 +12,7 @@ export interface FeedControllerDeps {
   recordFeedback: (event: FeedbackEvent) => Promise<void>;
   logger?: Logger;
   enableInlineControls?: boolean;
+  undoTimeoutMs?: number;
   now?: () => string;
 }
 
@@ -27,9 +28,12 @@ export class FeedController {
   private readonly recordFeedback: (event: FeedbackEvent) => Promise<void>;
   private readonly logger: Logger;
   private readonly enableInlineControls: boolean;
+  private readonly undoTimeoutMs: number;
   private readonly now: () => string;
   private readonly hiddenById = new Map<string, TrackedHiddenEntry>();
   private readonly knownElements = new Set<HTMLElement>();
+  private readonly controlsByElement = new WeakMap<HTMLElement, IsolatedDismissControl>();
+  private readonly undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private evaluatedCount = 0;
   private stopObserving: (() => void) | null = null;
   private stopNativeFeedback: (() => void) | null = null;
@@ -40,6 +44,7 @@ export class FeedController {
     this.recordFeedback = deps.recordFeedback;
     this.logger = deps.logger ?? noopLogger;
     this.enableInlineControls = deps.enableInlineControls ?? true;
+    this.undoTimeoutMs = deps.undoTimeoutMs ?? DEFAULT_UNDO_TIMEOUT_MS;
     this.now = deps.now ?? (() => new Date().toISOString());
   }
 
@@ -63,6 +68,10 @@ export class FeedController {
     this.stopObserving = null;
     this.stopNativeFeedback?.();
     this.stopNativeFeedback = null;
+    for (const timer of this.undoTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.undoTimers.clear();
   }
 
   public async refreshAll(): Promise<void> {
@@ -80,6 +89,15 @@ export class FeedController {
     if (!entry) {
       return false;
     }
+
+    const pendingTimer = this.undoTimers.get(contentId);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      this.undoTimers.delete(contentId);
+    }
+
+    this.controlsByElement.get(entry.element)?.destroy();
+    this.controlsByElement.delete(entry.element);
 
     this.adapter.restore(entry.element);
     this.hiddenById.delete(contentId);
@@ -144,6 +162,8 @@ export class FeedController {
       this.adapter.applyDecision(element, decision);
 
       if (decision.action === "hide") {
+        this.controlsByElement.get(element)?.destroy();
+        this.controlsByElement.delete(element);
         this.hiddenById.set(item.id, {
           element,
           item,
@@ -173,7 +193,7 @@ export class FeedController {
   }
 
   private attachInlineControls(element: HTMLElement, item: ContentItem): void {
-    if (element.querySelector(`[${CURATE_CONTROLS_ATTR}="true"]`)) {
+    if (this.controlsByElement.has(element)) {
       return;
     }
 
@@ -182,62 +202,28 @@ export class FeedController {
       return;
     }
 
-    const bar = doc.createElement("div");
-    bar.setAttribute(CURATE_CONTROLS_ATTR, "true");
-    bar.style.display = "inline-flex";
-    bar.style.alignItems = "center";
-    bar.style.margin = "6px 0 2px";
+    const mount = this.adapter.getControlMount
+      ? this.adapter.getControlMount(element)
+      : { target: element, position: "append" as const };
 
-    const btn = doc.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("data-curate-dismiss", "true");
-    btn.setAttribute("aria-label", "Dismiss this post with Curate");
-    btn.title = "Dismiss with Curate and help learn what to filter";
-    btn.style.display = "inline-flex";
-    btn.style.alignItems = "center";
-    btn.style.gap = "6px";
-    btn.style.cursor = "pointer";
-    btn.style.border = "1px solid rgba(148, 163, 184, 0.35)";
-    btn.style.borderRadius = "999px";
-    btn.style.background = "rgba(15, 23, 42, 0.06)";
-    btn.style.color = "inherit";
-    btn.style.padding = "3px 10px 3px 5px";
-    btn.style.fontSize = "12px";
-    btn.style.fontWeight = "500";
-    btn.style.lineHeight = "1.2";
-    btn.style.opacity = "0.82";
-    btn.style.transition = "opacity 0.15s ease, border-color 0.15s ease";
-
-    btn.addEventListener("mouseenter", () => {
-      btn.style.opacity = "1";
-      btn.style.borderColor = "rgba(59, 130, 246, 0.7)";
-    });
-    btn.addEventListener("mouseleave", () => {
-      btn.style.opacity = "0.82";
-      btn.style.borderColor = "rgba(148, 163, 184, 0.35)";
+    const control = createIsolatedDismissControl(doc, () => {
+      void this.handleManualAction(element, item, "dismiss", control);
     });
 
-    const logo = createCurateLogoElement(doc, 16);
-    const label = doc.createElement("span");
-    label.textContent = "Dismiss";
+    if (mount.position === "after" && mount.target.parentNode) {
+      mount.target.insertAdjacentElement("afterend", control.host);
+    } else {
+      mount.target.appendChild(control.host);
+    }
 
-    btn.appendChild(logo);
-    btn.appendChild(label);
-
-    btn.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      void this.handleManualAction(element, item, "dismiss");
-    });
-
-    bar.appendChild(btn);
-    element.appendChild(bar);
+    this.controlsByElement.set(element, control);
   }
 
   private async handleManualAction(
     element: HTMLElement,
     item: ContentItem,
     action: FeedbackAction,
+    control?: IsolatedDismissControl,
   ): Promise<void> {
     const manualDecision: FilterDecision = {
       contentId: item.id,
@@ -260,6 +246,22 @@ export class FeedController {
         hiddenAt: this.now(),
       },
     });
+    // Show compact 4-second inline Undo pill immediately (zero async lag) right where the post was
+    if (control) {
+      if (element.contains(control.host) && element.parentNode) {
+        element.insertAdjacentElement("afterend", control.host);
+      }
+      control.showUndoState(() => {
+        void this.restoreItem(item.id);
+      });
+      const timer = setTimeout(() => {
+        this.undoTimers.delete(item.id);
+        control.destroy();
+        this.controlsByElement.delete(element);
+      }, this.undoTimeoutMs);
+      this.undoTimers.set(item.id, timer);
+    }
+
     await this.emitFeedback(item, action);
   }
 

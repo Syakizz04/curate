@@ -1,3 +1,15 @@
+:root {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #111114;
+  --surface-2: #18181c;
+  --border: #27272a;
+  --border-strong: #52525b;
+  --text: #fafafa;
+  --muted: #b4b4bd;
+  --subtle: #9898a2;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,90 +17,61 @@
 }
 
 body {
-  width: 340px;
+  width: 348px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--bg);
+  color: var(--text);
   font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
 }
 
 .popup {
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.popup[data-paused="true"] .status-grid {
+  opacity: 0.65;
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
 }
 
 .brand-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
 .brand-logo {
   flex-shrink: 0;
 }
 
-.pill-count {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(59, 130, 246, 0.25);
-  color: #93c5fd;
-  font-size: 10px;
-}
-
-.approve-btn {
-  background: rgba(34, 197, 94, 0.18);
-  border: 1px solid rgba(34, 197, 94, 0.55);
-  color: #86efac;
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.approve-btn:hover {
-  background: rgba(34, 197, 94, 0.3);
-}
-
-.reject-btn {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #fca5a5;
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.reject-btn:hover {
-  background: rgba(239, 68, 68, 0.28);
-}
-
 h1 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .subtitle {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--subtle);
 }
 
+/* Monochrome pill switch */
 .toggle {
   position: relative;
   display: inline-block;
-  width: 42px;
-  height: 24px;
+  width: 40px;
+  height: 22px;
 }
 
 .toggle input {
@@ -100,69 +83,84 @@ h1 {
 .slider {
   position: absolute;
   inset: 0;
-  background: #334155;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .slider::before {
   content: "";
   position: absolute;
-  height: 18px;
-  width: 18px;
-  left: 3px;
-  top: 3px;
-  background: #ffffff;
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  top: 2px;
+  background: var(--muted);
   border-radius: 50%;
-  transition: transform 0.15s ease;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.16s ease;
 }
 
 .toggle input:checked + .slider {
-  background: #22c55e;
+  background: var(--text);
+  border-color: var(--text);
 }
 
 .toggle input:checked + .slider::before {
+  background: var(--bg);
   transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .slider {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 .status-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  transition: opacity 0.16s ease;
 }
 
 .stat {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .stat .label {
   font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #94a3b8;
+  letter-spacing: 0.05em;
+  color: var(--subtle);
 }
 
 .stat strong {
   font-size: 13px;
-  color: #f8fafc;
-  text-transform: capitalize;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
-.hidden-section {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 10px;
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .section-header {
@@ -172,25 +170,39 @@ h1 {
 }
 
 .section-header h2 {
-  font-size: 12px;
-  font-weight: 600;
-  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
 }
 
-.hidden-list {
+.pill-count {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-list {
   list-style: none;
-  max-height: 170px;
+  max-height: 185px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .hidden-item {
-  background: #0f172a;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 7px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 9px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -198,43 +210,85 @@ h1 {
 
 .hidden-title {
   font-size: 12px;
-  font-weight: 500;
-  color: #e2e8f0;
+  font-weight: 600;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hidden-reason {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .hidden-actions {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+  margin-top: 2px;
 }
 
-.empty {
-  color: #64748b;
+.empty,
+.more-hint {
+  color: var(--subtle);
   font-size: 12px;
 }
 
-.link-btn,
-.restore-btn {
-  background: transparent;
-  border: 1px solid #475569;
-  color: #cbd5e1;
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-size: 11px;
-  cursor: pointer;
+.more-hint {
+  text-align: center;
+  padding-top: 2px;
 }
 
-.link-btn:hover,
-.restore-btn:hover {
-  background: #334155;
+.ghost-btn,
+.restore-btn,
+.reject-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.ghost-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ghost-btn:hover:not(:disabled),
+.restore-btn:hover,
+.reject-btn:hover {
+  color: var(--text);
+  border-color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Outlined high-contrast secondary approve so "Open Dashboard" remains the sole solid primary CTA */
+.approve-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--text);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.approve-btn:hover {
+  background: var(--text);
+  color: var(--bg);
 }
 
 .footer {
@@ -245,22 +299,43 @@ h1 {
 
 .primary-btn {
   width: 100%;
-  background: #3b82f6;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: 9px;
   padding: 9px 12px;
   font-size: 13px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: pointer;
+  transition:
+    opacity 0.14s ease,
+    transform 0.12s ease;
 }
 
 .primary-btn:hover {
-  background: #2563eb;
+  opacity: 0.88;
+}
+
+.primary-btn:active {
+  transform: scale(0.99);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 .status-message {
   font-size: 11px;
-  color: #94a3b8;
-  min-height: 14px;
+  color: var(--subtle);
+  min-height: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }

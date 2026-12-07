@@ -5,6 +5,7 @@ import {
   type Platform,
 } from "@curate/domain";
 import { useState } from "react";
+import { formatPlatform, formatPlatforms } from "../lib/formatters.js";
 
 interface InterestsPageProps {
   profile: InterestProfile;
@@ -83,7 +84,7 @@ export function InterestsPage({ profile, onSave }: InterestsPageProps) {
               checked={platforms.includes(platform)}
               onChange={() => togglePlatform(platform)}
             />
-            <span style={{ textTransform: "capitalize" }}>{platform}</span>
+            <span>{formatPlatform(platform)}</span>
           </label>
         ))}
       </div>
@@ -91,36 +92,38 @@ export function InterestsPage({ profile, onSave }: InterestsPageProps) {
       {profile.interests.length === 0 ? (
         <p className="muted">No interests configured yet.</p>
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Topic</th>
-              <th>Platforms</th>
-              <th>Priority</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {profile.interests.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <strong>{item.label}</strong>
-                </td>
-                <td>{item.platforms.join(", ")}</td>
-                <td>{item.weight >= 2 ? "High" : "Normal"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn danger"
-                    onClick={() => void removeInterest(item.id)}
-                  >
-                    Remove
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Platforms</th>
+                <th>Priority</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {profile.interests.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <strong>{item.label}</strong>
+                  </td>
+                  <td>{formatPlatforms(item.platforms)}</td>
+                  <td>{item.weight >= 2 ? "High" : "Normal"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn danger"
+                      onClick={() => void removeInterest(item.id)}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

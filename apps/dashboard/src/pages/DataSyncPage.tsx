@@ -22,6 +22,7 @@ export function DataSyncPage({
   const [jsonBuffer, setJsonBuffer] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [status, setStatus] = useState("");
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
 
   const handleExport = async () => {
     const payload = await onExport();
@@ -102,9 +103,31 @@ export function DataSyncPage({
           <button type="button" className="btn secondary" onClick={() => void onClear("cache")}>
             Clear AI Cache
           </button>
-          <button type="button" className="btn danger" onClick={() => void onClear("all")}>
-            Reset All Local Data
-          </button>
+          {confirmResetAll ? (
+            <>
+              <button
+                type="button"
+                className="btn danger confirming"
+                onClick={async () => {
+                  await onClear("all");
+                  setConfirmResetAll(false);
+                }}
+              >
+                ✕ Confirm Reset All Local Data
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setConfirmResetAll(false)}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn danger" onClick={() => setConfirmResetAll(true)}>
+              Reset All Local Data
+            </button>
+          )}
         </div>
       </section>
 
@@ -127,6 +150,7 @@ export function DataSyncPage({
         <div className="row">
           <input
             type="password"
+            aria-label="Sync encryption passphrase"
             placeholder="Passphrase (min 8 chars for E2E encrypted export/import)"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
@@ -145,7 +169,8 @@ export function DataSyncPage({
 
         <textarea
           rows={10}
-          placeholder="Exported versioned SyncPayloadV1 JSON appears here, or paste JSON to import..."
+          aria-label="Configuration JSON payload"
+          placeholder="Exported versioned configuration JSON appears here, or paste JSON to import..."
           value={jsonBuffer}
           onChange={(e) => setJsonBuffer(e.target.value)}
         />

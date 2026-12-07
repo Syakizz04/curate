@@ -1,4 +1,4 @@
-import type { RuleSuggestion } from "@curate/domain";
+import type { Platform, RuleSuggestion } from "@curate/domain";
 import type {
   ContentScriptRequest,
   CurateStateSnapshot,
@@ -9,6 +9,16 @@ import type {
 } from "../messaging/index.js";
 
 const DEFAULT_DASHBOARD_URL = "http://localhost:5173";
+
+const PLATFORM_DISPLAY: Record<Platform, string> = {
+  reddit: "Reddit",
+  youtube: "YouTube",
+  threads: "Threads",
+};
+
+function formatPlatformLabel(platform: Platform | null): string {
+  return platform ? PLATFORM_DISPLAY[platform] : "Unsupported";
+}
 
 function sendBackgroundMessage<T>(request: ExtensionRequest): Promise<ExtensionResponse<T>> {
   return new Promise((resolve) => {
@@ -97,6 +107,13 @@ function renderHiddenItems(
     li.appendChild(actions);
     listEl.appendChild(li);
   }
+
+  if (items.length > 10) {
+    const more = document.createElement("li");
+    more.className = "more-hint";
+    more.textContent = `+${items.length - 10} more hidden items on this tab`;
+    listEl.appendChild(more);
+  }
 }
 
 function renderSuggestions(
@@ -123,11 +140,13 @@ function renderSuggestions(
 
     const title = document.createElement("div");
     title.className = "hidden-title";
-    title.textContent = `Block "${s.value}" (${s.type.replace("blocked_", "")})`;
+    const kind = s.type.replace("blocked_", "");
+    title.textContent = `Block "${s.value}" (${kind})`;
 
     const reason = document.createElement("div");
     reason.className = "hidden-reason";
-    reason.textContent = `Seen in ${s.distinctContentCount} dismissed posts (${s.platforms.join(", ")})`;
+    const platformsText = s.platforms.map((p) => PLATFORM_DISPLAY[p]).join(", ");
+    reason.textContent = `Seen in ${s.distinctContentCount} dismissed posts (${platformsText})`;
 
     const actions = document.createElement("div");
     actions.className = "hidden-actions";
@@ -135,7 +154,7 @@ function renderSuggestions(
     const approveBtn = document.createElement("button");
     approveBtn.type = "button";
     approveBtn.className = "approve-btn";
-    approveBtn.textContent = "Approve";
+    approveBtn.textContent = "✓ Approve";
     approveBtn.addEventListener("click", () => onApprove(s.id));
 
     const rejectBtn = document.createElement("button");
@@ -151,23 +170,38 @@ function renderSuggestions(
     li.appendChild(actions);
     listEl.appendChild(li);
   }
+
+  if (pending.length > 3) {
+    const more = document.createElement("li");
+    more.className = "more-hint";
+    more.textContent = `+${pending.length - 3} more in Dashboard`;
+    listEl.appendChild(more);
+  }
 }
 
 async function initPopup(): Promise<void> {
+  const rootEl = document.getElementById("popup-root");
   const toggleEl = document.getElementById("global-toggle") as HTMLInputElement | null;
   const platformEl = document.getElementById("platform-status");
-  const engineEl = document.getElementById("engine-status");
+  const filteringStatusEl = document.getElementById("filtering-status");
   const rulesCountEl = document.getElementById("rules-count");
   const hiddenCountEl = document.getElementById("hidden-count");
   const hiddenListEl = document.getElementById("hidden-list") as HTMLUListElement | null;
   const suggestionsSectionEl = document.getElementById("suggestions-section");
   const suggestionsCountEl = document.getElementById("suggestions-count");
   const suggestionsListEl = document.getElementById("suggestions-list") as HTMLUListElement | null;
-  const refreshBtn = document.getElementById("refresh-btn");
+  const refreshBtn = document.getElementById("refresh-btn") as HTMLButtonElement | null;
   const dashboardBtn = document.getElementById("open-dashboard-btn");
   const statusMessageEl = document.getElementById("status-message");
 
-  if (!toggleEl || !platformEl || !engineEl || !rulesCountEl || !hiddenCountEl || !hiddenListEl) {
+  if (
+    !toggleEl ||
+    !platformEl ||
+    !filteringStatusEl ||
+    !rulesCountEl ||
+    !hiddenCountEl ||
+    !hiddenListEl
+  ) {
     return;
   }
 
@@ -178,15 +212,19 @@ async function initPopup(): Promise<void> {
   };
 
   let activeTabId: number | null = null;
+  let tabSupported = false;
 
   const loadState = async () => {
     const stateResp = await sendBackgroundMessage<CurateStateSnapshot>({ type: "GET_STATE" });
     if (stateResp.ok) {
-      toggleEl.checked = stateResp.data.settings.enabled;
+      const enabled = stateResp.data.settings.enabled;
+      toggleEl.checked = enabled;
+      if (rootEl) {
+        rootEl.dataset.paused = enabled ? "false" : "true";
+      }
+      filteringStatusEl.textContent = enabled ? "● Active" : "○ Paused";
       const enabledRules = stateResp.data.rules.filter((r) => r.enabled).length;
       rulesCountEl.textContent = String(enabledRules);
-      engineEl.textContent =
-        stateResp.data.engineMode === "rule-based" ? "Rule-based" : "Hybrid (Exp)";
 
       if (suggestionsSectionEl && suggestionsCountEl && suggestionsListEl) {
         renderSuggestions(
@@ -200,8 +238,8 @@ async function initPopup(): Promise<void> {
               payload: { id },
             });
             if (resp.ok) {
-              setStatus("Approved suggestion into active filtering rules.");
-              if (activeTabId !== null) {
+              setStatus("Approved rule.");
+              if (activeTabId !== null && tabSupported) {
                 await sendTabMessage(activeTabId, { type: "REFRESH_FILTERING" });
               }
             } else {
@@ -231,17 +269,28 @@ async function initPopup(): Promise<void> {
         type: "GET_TAB_STATUS",
       });
       if (tabResp.ok && tabResp.data.platform) {
-        platformEl.textContent = tabResp.data.platform;
+        tabSupported = true;
+        platformEl.textContent = formatPlatformLabel(tabResp.data.platform);
         hiddenCountEl.textContent = String(tabResp.data.hiddenItems.length);
+        if (refreshBtn) refreshBtn.disabled = false;
         renderHiddenItems(hiddenListEl, tabResp.data.hiddenItems, async (contentId) => {
           if (activeTabId === null) return;
-          await sendTabMessage(activeTabId, { type: "RESTORE_ITEM", payload: { contentId } });
-          setStatus("Restored item and recorded restore feedback.");
+          const restoreResp = await sendTabMessage(activeTabId, {
+            type: "RESTORE_ITEM",
+            payload: { contentId },
+          });
+          setStatus(
+            restoreResp.ok
+              ? "Restored item and recorded feedback."
+              : "Could not restore item on this tab.",
+          );
           await loadState();
         });
       } else {
+        tabSupported = false;
         platformEl.textContent = "Unsupported";
         hiddenCountEl.textContent = "0";
+        if (refreshBtn) refreshBtn.disabled = true;
         renderHiddenItems(hiddenListEl, [], () => {});
       }
     }
@@ -253,8 +302,12 @@ async function initPopup(): Promise<void> {
       payload: { enabled: toggleEl.checked },
     });
     if (resp.ok) {
-      setStatus(toggleEl.checked ? "Filtering enabled." : "Filtering paused.");
-      if (activeTabId !== null) {
+      if (rootEl) {
+        rootEl.dataset.paused = toggleEl.checked ? "false" : "true";
+      }
+      filteringStatusEl.textContent = toggleEl.checked ? "● Active" : "○ Paused";
+      setStatus(toggleEl.checked ? "Filtering resumed." : "Filtering paused.");
+      if (activeTabId !== null && tabSupported) {
         await sendTabMessage(activeTabId, { type: "REFRESH_FILTERING" });
       }
     } else {
@@ -263,11 +316,13 @@ async function initPopup(): Promise<void> {
   });
 
   refreshBtn?.addEventListener("click", async () => {
-    if (activeTabId !== null) {
-      await sendTabMessage(activeTabId, { type: "REFRESH_FILTERING" });
-      setStatus("Re-scanned feed.");
-      await loadState();
+    if (activeTabId === null || !tabSupported) {
+      setStatus("Open Reddit, YouTube, or Threads to scan a feed.");
+      return;
     }
+    const resp = await sendTabMessage(activeTabId, { type: "REFRESH_FILTERING" });
+    setStatus(resp.ok ? "Re-scanned feed." : resp.error.message);
+    await loadState();
   });
 
   dashboardBtn?.addEventListener("click", () => {

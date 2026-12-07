@@ -1,5 +1,6 @@
 import { ALL_PLATFORMS, type Platform } from "@curate/domain";
 import { useState } from "react";
+import { formatPlatform } from "../lib/formatters.js";
 
 interface OnboardingCardProps {
   onComplete: (input: {
@@ -12,8 +13,9 @@ interface OnboardingCardProps {
 
 export function OnboardingCard({ onComplete, onSkip }: OnboardingCardProps) {
   const [platforms, setPlatforms] = useState<Platform[]>([...ALL_PLATFORMS]);
-  const [interestsInput, setInterestsInput] = useState("machine learning, systems programming");
-  const [blockedInput, setBlockedInput] = useState("celebrity gossip, crypto giveaway");
+  const [interestsInput, setInterestsInput] = useState("");
+  const [blockedInput, setBlockedInput] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const togglePlatform = (platform: Platform) => {
     setPlatforms((prev) =>
@@ -21,16 +23,32 @@ export function OnboardingCard({ onComplete, onSkip }: OnboardingCardProps) {
     );
   };
 
+  const appendChip = (setter: (fn: (prev: string) => string) => void, term: string) => {
+    setter((prev) => {
+      const items = prev
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (items.includes(term)) return prev;
+      return [...items, term].join(", ");
+    });
+  };
+
   const handleSubmit = async () => {
-    const starterInterests = interestsInput
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const starterBlockedPhrases = blockedInput
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    await onComplete({ platforms, starterInterests, starterBlockedPhrases });
+    setSaving(true);
+    try {
+      const starterInterests = interestsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const starterBlockedPhrases = blockedInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      await onComplete({ platforms, starterInterests, starterBlockedPhrases });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -39,19 +57,23 @@ export function OnboardingCard({ onComplete, onSkip }: OnboardingCardProps) {
         <div>
           <h2>Welcome to Curate — Choose How You Want to Start</h2>
           <p className="muted">
-            Configure starter rules below, or skip setup and go straight to dismissing posts on
-            Reddit, YouTube, or Threads so Curate automatically detects recurring keywords, topics,
-            and sources for your approval.
+            Add starter rules below, or skip setup and dismiss posts directly on Reddit, YouTube, or
+            Threads so Curate detects recurring topics and sources for your approval.
           </p>
         </div>
-        <button type="button" className="btn secondary" onClick={() => void onSkip()}>
+        <button
+          type="button"
+          className="btn secondary"
+          disabled={saving}
+          onClick={() => void onSkip()}
+        >
           Start by Dismissing on Feeds
         </button>
       </div>
 
       <div>
-        <strong>1. Select active platforms</strong>
-        <div className="row" style={{ marginTop: 6 }}>
+        <strong>1. Active platforms</strong>
+        <div className="row" style={{ marginTop: 8 }}>
           {ALL_PLATFORMS.map((platform) => (
             <label key={platform} className="row" style={{ gap: 6 }}>
               <input
@@ -59,36 +81,67 @@ export function OnboardingCard({ onComplete, onSkip }: OnboardingCardProps) {
                 checked={platforms.includes(platform)}
                 onChange={() => togglePlatform(platform)}
               />
-              <span style={{ textTransform: "capitalize" }}>{platform}</span>
+              <span>{formatPlatform(platform)}</span>
             </label>
           ))}
         </div>
       </div>
 
       <div className="grid-2">
-        <label>
-          <strong>2. Starter interests (comma-separated)</strong>
-          <input
-            type="text"
-            style={{ width: "100%", marginTop: 6 }}
-            value={interestsInput}
-            onChange={(e) => setInterestsInput(e.target.value)}
-          />
-        </label>
-        <label>
-          <strong>3. Starter topics to hide (comma-separated)</strong>
-          <input
-            type="text"
-            style={{ width: "100%", marginTop: 6 }}
-            value={blockedInput}
-            onChange={(e) => setBlockedInput(e.target.value)}
-          />
-        </label>
+        <div>
+          <label>
+            <strong>2. Topics you want to keep (optional)</strong>
+            <input
+              type="text"
+              style={{ width: "100%", marginTop: 6 }}
+              placeholder="e.g. machine learning, systems programming"
+              value={interestsInput}
+              onChange={(e) => setInterestsInput(e.target.value)}
+            />
+          </label>
+          <div className="row" style={{ marginTop: 6, gap: 6 }}>
+            {["machine learning", "systems programming", "design"].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className="chip-btn"
+                onClick={() => appendChip(setInterestsInput, preset)}
+              >
+                + {preset}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label>
+            <strong>3. Topics to hide right away (optional)</strong>
+            <input
+              type="text"
+              style={{ width: "100%", marginTop: 6 }}
+              placeholder="e.g. celebrity gossip, crypto giveaway"
+              value={blockedInput}
+              onChange={(e) => setBlockedInput(e.target.value)}
+            />
+          </label>
+          <div className="row" style={{ marginTop: 6, gap: 6 }}>
+            {["celebrity gossip", "crypto giveaway", "wrong answers only"].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className="chip-btn"
+                onClick={() => appendChip(setBlockedInput, preset)}
+              >
+                + {preset}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div>
-        <button type="button" className="btn" onClick={() => void handleSubmit()}>
-          Save Starter Configuration
+        <button type="button" className="btn" disabled={saving} onClick={() => void handleSubmit()}>
+          {saving ? "Saving..." : "Save Starter Configuration"}
         </button>
       </div>
     </section>

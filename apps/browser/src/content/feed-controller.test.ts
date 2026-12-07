@@ -245,7 +245,7 @@ describe("FeedController native Threads feedback tracking", () => {
     controller.stop();
   });
 
-  it("renders a single clean Curate logo + Dismiss button on visible posts", async () => {
+  it("renders a single Shadow DOM isolated Curate Dismiss pill and supports 1-click inline Undo", async () => {
     setUrl("https://www.reddit.com/");
     document.body.innerHTML = `
       <main id="feed">
@@ -270,15 +270,21 @@ describe("FeedController native Threads feedback tracking", () => {
       recordFeedback: async (event) => {
         recorded.push(event);
       },
+      undoTimeoutMs: 5000,
       now: () => "2026-12-06T15:45:00.000Z",
     });
 
     controller.start();
     await new Promise((r) => setTimeout(r, 15));
 
-    const dismissButtons = document.querySelectorAll('[data-curate-dismiss="true"]');
-    expect(dismissButtons).toHaveLength(1);
-    const btn = dismissButtons[0] as HTMLButtonElement;
+    // Mounted immediately after <shreddit-post> inside an isolated Shadow DOM host
+    const hosts = document.querySelectorAll('[data-curate-controls="true"]');
+    expect(hosts).toHaveLength(1);
+    const shadow = hosts[0]?.shadowRoot;
+    expect(shadow).not.toBeNull();
+
+    const btn = shadow!.querySelector('[data-curate-dismiss="true"]') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
     expect(btn.textContent).toBe("Dismiss");
     expect(btn.querySelector("svg")).not.toBeNull();
 
@@ -288,6 +294,16 @@ describe("FeedController native Threads feedback tracking", () => {
     expect(controller.getStatus().hiddenItems).toHaveLength(1);
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.action).toBe("dismiss");
+
+    // Inline Undo pill appears in place of the dismissed post
+    const undoBtn = shadow!.querySelector('[data-curate-undo="true"]') as HTMLButtonElement;
+    expect(undoBtn).not.toBeNull();
+    undoBtn.click();
+    await Promise.resolve();
+
+    expect(controller.getStatus().hiddenItems).toHaveLength(0);
+    expect(recorded).toHaveLength(2);
+    expect(recorded[1]?.action).toBe("restore");
 
     controller.stop();
   });

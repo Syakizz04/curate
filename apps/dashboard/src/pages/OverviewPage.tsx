@@ -1,5 +1,6 @@
 import type { AppSettings, Platform } from "@curate/domain";
 import type { ConnectionStatus, DashboardState, DiagnosticsInfo } from "../lib/extensionClient.js";
+import { formatPlatforms, formatStorageBackend } from "../lib/formatters.js";
 
 interface OverviewPageProps {
   state: DashboardState;
@@ -31,15 +32,18 @@ export function OverviewPage({
           <div>
             <h2>Overview</h2>
             <p className="muted">
-              Local-first, deterministic content filtering across Reddit, YouTube, and Threads.
+              Local-first, explainable content filtering across Reddit, YouTube, and Threads.
             </p>
           </div>
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={settings.enabled}
-              onChange={(e) => void onToggleGlobal(e.target.checked)}
-            />
+          <label className="switch">
+            <span className="switch-track">
+              <input
+                type="checkbox"
+                checked={settings.enabled}
+                onChange={(e) => void onToggleGlobal(e.target.checked)}
+              />
+              <span className="switch-slider" />
+            </span>
             <strong>{settings.enabled ? "Filtering Active" : "Filtering Paused"}</strong>
           </label>
         </div>
@@ -68,27 +72,29 @@ export function OverviewPage({
         <div className="card">
           <h3>Runtime Status</h3>
           <p className="muted">
-            <strong>Mode:</strong>{" "}
-            {connection.mode === "extension" ? "Connected to Chrome Extension" : "Local Preview"}
+            <strong>Connection:</strong>{" "}
+            {connection.mode === "extension" ? "Chrome Extension" : "Local Preview"}
           </p>
           <p className="muted">
-            <strong>Engine:</strong>{" "}
+            <strong>Filtering Engine:</strong>{" "}
             {state.engineMode === "rule-based"
               ? "Rule-based (Deterministic)"
               : "Hybrid (Experimental)"}
           </p>
           <p className="muted">
-            <strong>Enabled Platforms:</strong>{" "}
-            {enabledPlatforms.length > 0 ? enabledPlatforms.join(", ") : "None"}
+            <strong>Active Platforms:</strong>{" "}
+            {enabledPlatforms.length > 0 ? formatPlatforms(enabledPlatforms) : "None"}
           </p>
           <p className="muted">
-            <strong>Storage Backend:</strong> {diagnostics?.storageBackend ?? "indexeddb"}
+            <strong>Storage:</strong> {formatStorageBackend(diagnostics?.storageBackend)}
           </p>
           {diagnostics?.lastError ? (
-            <p className="badge danger">Last error: {diagnostics.lastError}</p>
+            <span className="badge danger" style={{ width: "fit-content" }}>
+              ✕ Last error: {diagnostics.lastError}
+            </span>
           ) : (
-            <span className="badge success" style={{ width: "fit-content" }}>
-              Healthy — offline-ready, no cloud AI calls
+            <span className="badge solid" style={{ width: "fit-content" }}>
+              ● Healthy — offline-ready, no cloud AI calls
             </span>
           )}
         </div>
@@ -96,7 +102,7 @@ export function OverviewPage({
         <div className="card">
           <h3>Quick Actions</h3>
           <p className="muted">
-            Curate never silently mutates active filtering rules from feedback. Review suggestions
+            Curate never silently modifies active filtering rules from feedback. Review suggestions
             before activating them.
           </p>
           <div className="row">

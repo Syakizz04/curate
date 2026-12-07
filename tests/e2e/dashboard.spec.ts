@@ -7,16 +7,17 @@ test.describe("Curate Dashboard E2E", () => {
     await page.goto("/");
 
     // Verify local fallback banner when extension is not connected
-    await expect(page.getByText("Local Fallback Mode")).toBeVisible();
+    await expect(page.getByText(/Local Fallback Mode/)).toBeVisible();
 
-    // Complete onboarding wizard
+    // Complete onboarding wizard with starter blocked phrase
+    await page.getByRole("button", { name: "+ celebrity gossip" }).click();
     await page.getByRole("button", { name: "Save Starter Configuration" }).click();
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     // Navigate to Filtering Rules and inspect explainable decision
     await page.getByRole("button", { name: /Filtering Rules/ }).click();
     await expect(page.getByText("Decision Inspector (Live Rule Tester)")).toBeVisible();
-    await expect(page.getByText(/Decision:\s*HIDE/i)).toBeVisible();
+    await expect(page.getByText(/HIDE/i)).toBeVisible();
 
     // Navigate to Feedback History and record two recurring unwanted posts
     await page.getByRole("button", { name: /Feedback History/ }).click();

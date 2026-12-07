@@ -11,18 +11,19 @@ const PLATFORM_META: Record<Platform, { title: string; domains: string; notes: s
     title: "Reddit",
     domains: "reddit.com, *.reddit.com",
     notes:
-      "Supports Shreddit (`shreddit-post`) and legacy post containers with subreddit & flair matching.",
+      "Supports modern and classic Reddit feeds with subreddit, flair, and native dismiss tracking.",
   },
   youtube: {
     title: "YouTube",
     domains: "youtube.com, *.youtube.com",
-    notes: "Supports home feed, search, sidebar recommendations, Shorts, and SPA navigation.",
+    notes:
+      "Supports home feed, search results, watch sidebar recommendations, Shorts, and SPA navigation.",
   },
   threads: {
     title: "Threads",
     domains: "threads.net, threads.com",
     notes:
-      "Supports dynamic feed posts with @handle source matching and graceful selector fallback.",
+      "Supports dynamic feed posts with @handle source matching and native mute, block, restrict, and report tracking.",
   },
 };
 
@@ -47,13 +48,16 @@ export function PlatformsPage({ settings, rules, onTogglePlatform }: PlatformsPa
             <div key={platform} className="card" style={{ background: "var(--surface-2)" }}>
               <div className="between">
                 <h3>{meta.title}</h3>
-                <label className="row">
-                  <input
-                    type="checkbox"
-                    checked={enabled}
-                    onChange={(e) => void onTogglePlatform(platform, e.target.checked)}
-                  />
-                  <span>{enabled ? "Enabled" : "Paused"}</span>
+                <label className="switch">
+                  <span className="switch-track">
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      onChange={(e) => void onTogglePlatform(platform, e.target.checked)}
+                    />
+                    <span className="switch-slider" />
+                  </span>
+                  <span>{enabled ? "Active" : "Paused"}</span>
                 </label>
               </div>
               <p className="muted">

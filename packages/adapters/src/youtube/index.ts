@@ -5,7 +5,7 @@ import {
   createStableHash,
   resolveAbsoluteUrl,
 } from "../contracts/base-adapter.js";
-import type { AdapterRuntimeOptions } from "../contracts/index.js";
+import type { AdapterRuntimeOptions, ControlMountPoint } from "../contracts/index.js";
 
 const YOUTUBE_ITEM_SELECTOR = [
   "ytd-rich-item-renderer",
@@ -50,6 +50,15 @@ export class YouTubeAdapter extends BaseSiteAdapter {
 
   protected override getNavigationEvents(): readonly string[] {
     return ["popstate", "yt-navigate-finish"];
+  }
+
+  public override getControlMount(element: HTMLElement): ControlMountPoint {
+    // Mount inside metadata container on horizontal flex video renderers so card alignment stays intact.
+    const meta = element.querySelector("#meta, .details, #details");
+    if (meta instanceof HTMLElement) {
+      return { target: meta, position: "append" };
+    }
+    return { target: element, position: "append" };
   }
 
   protected override classifyNativeAction(

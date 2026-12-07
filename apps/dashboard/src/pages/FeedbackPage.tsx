@@ -5,6 +5,7 @@ import {
   type Platform,
 } from "@curate/domain";
 import { useState } from "react";
+import { formatFeedbackAction, formatPlatform } from "../lib/formatters.js";
 
 interface FeedbackPageProps {
   feedback: FeedbackEvent[];
@@ -44,22 +45,31 @@ export function FeedbackPage({ feedback, onRecordFeedback, onDeleteFeedback }: F
       </div>
 
       <div className="row">
-        <select value={platform} onChange={(e) => setPlatform(e.target.value as Platform)}>
+        <select
+          aria-label="Feedback platform"
+          value={platform}
+          onChange={(e) => setPlatform(e.target.value as Platform)}
+        >
           {ALL_PLATFORMS.map((p) => (
             <option key={p} value={p}>
-              {p}
+              {formatPlatform(p)}
             </option>
           ))}
         </select>
-        <select value={action} onChange={(e) => setAction(e.target.value as FeedbackAction)}>
-          <option value="hide">hide</option>
-          <option value="dismiss">dismiss</option>
-          <option value="report">report</option>
-          <option value="not_interested">not_interested</option>
-          <option value="restore">restore</option>
+        <select
+          aria-label="Feedback action"
+          value={action}
+          onChange={(e) => setAction(e.target.value as FeedbackAction)}
+        >
+          <option value="hide">Hidden</option>
+          <option value="dismiss">Dismissed</option>
+          <option value="report">Reported</option>
+          <option value="not_interested">Not interested</option>
+          <option value="restore">Restored</option>
         </select>
         <input
           type="text"
+          aria-label="Sample content title"
           placeholder="Content title (for manual test feedback)"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -67,6 +77,7 @@ export function FeedbackPage({ feedback, onRecordFeedback, onDeleteFeedback }: F
         />
         <input
           type="text"
+          aria-label="Sample source"
           placeholder="Source (optional)"
           value={source}
           onChange={(e) => setSource(e.target.value)}
@@ -77,45 +88,50 @@ export function FeedbackPage({ feedback, onRecordFeedback, onDeleteFeedback }: F
       </div>
 
       {feedback.length === 0 ? (
-        <p className="muted">No local feedback events recorded yet.</p>
+        <p className="muted">
+          No local feedback events recorded yet. Dismiss posts on Reddit, YouTube, or Threads to
+          build your private learning history.
+        </p>
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>Platform</th>
-              <th>Title / Source</th>
-              <th>Timestamp</th>
-              <th>Delete</th>
-            </tr>
-          </thead>
-          <tbody>
-            {feedback.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <span className="badge">{item.action}</span>
-                </td>
-                <td>{item.platform}</td>
-                <td>
-                  <div>{item.title ?? "(no title)"}</div>
-                  {item.source ? <small className="muted">{item.source}</small> : null}
-                </td>
-                <td>
-                  <small className="muted">{new Date(item.createdAt).toLocaleString()}</small>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn danger"
-                    onClick={() => void onDeleteFeedback(item.id)}
-                  >
-                    Remove
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Platform</th>
+                <th>Title / Source</th>
+                <th>Timestamp</th>
+                <th>Remove</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {feedback.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <span className="badge">{formatFeedbackAction(item.action)}</span>
+                  </td>
+                  <td>{formatPlatform(item.platform)}</td>
+                  <td>
+                    <div>{item.title ?? "(Untitled item)"}</div>
+                    {item.source ? <div className="subtle-text">{item.source}</div> : null}
+                  </td>
+                  <td>
+                    <span className="subtle-text">{new Date(item.createdAt).toLocaleString()}</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn danger"
+                      onClick={() => void onDeleteFeedback(item.id)}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

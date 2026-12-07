@@ -5,7 +5,7 @@ import {
   createStableHash,
   resolveAbsoluteUrl,
 } from "../contracts/base-adapter.js";
-import type { AdapterRuntimeOptions } from "../contracts/index.js";
+import type { AdapterRuntimeOptions, ControlMountPoint } from "../contracts/index.js";
 
 const THREADS_POST_SELECTOR =
   'article, [role="article"], [data-pressable-container="true"], [data-testid="thread-post"]';
@@ -100,6 +100,14 @@ export class ThreadsAdapter extends BaseSiteAdapter {
 
   protected getItemSelector(): string {
     return THREADS_POST_SELECTOR;
+  }
+
+  public override getControlMount(element: HTMLElement): ControlMountPoint {
+    // Mount outside pressable wrappers when possible so clicking Dismiss never triggers post navigation.
+    if (element.getAttribute("data-pressable-container") === "true" && element.parentElement) {
+      return { target: element, position: "after" };
+    }
+    return { target: element, position: "append" };
   }
 
   protected override classifyNativeAction(

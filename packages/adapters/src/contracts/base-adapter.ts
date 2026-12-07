@@ -1,6 +1,7 @@
 import type { ContentItem, FeedbackAction, FilterDecision, Platform } from "@curate/domain";
 import type {
   AdapterRuntimeOptions,
+  ControlMountPoint,
   NativeFeedbackSignal,
   SiteAdapter,
 } from "../contracts/index.js";
@@ -94,6 +95,10 @@ export abstract class BaseSiteAdapter implements SiteAdapter {
 
   protected getNavigationEvents(): readonly string[] {
     return ["popstate"];
+  }
+
+  public getControlMount(element: HTMLElement): ControlMountPoint {
+    return { target: element, position: "append" };
   }
 
   /**

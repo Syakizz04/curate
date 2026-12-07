@@ -12,7 +12,7 @@ const iconsDir = resolve(distDir, "icons");
 
 mkdirSync(iconsDir, { recursive: true });
 
-// Generate crisp PNG toolbar icons matching the Curate geometric funnel mark (zero extra deps).
+// Generate crisp 4x-supersampled monochrome "Surgical Shear" PNG icons (16, 48, 128).
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {
@@ -33,76 +33,77 @@ function pngChunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-function renderCurateIconPng(size) {
+function sdRoundRect(x, y, cx, cy, hw, hh, r) {
+  const dx = Math.abs(x - cx) - (hw - r);
+  const dy = Math.abs(y - cy) - (hh - r);
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
+}
+
+function renderSurgicalShearPng(size) {
+  const SS = 4;
   const raw = Buffer.alloc((size * 4 + 1) * size);
+  const isSmallOptical = size <= 24;
+
+  // Optical tuning: widen the diagonal cut at 16px so it reads as a crisp slash instead of aliased dots.
+  const inset = isSmallOptical ? 5.2 : 5.6;
+  const outer = 24 - inset;
+  const cutLow = isSmallOptical ? 21.6 : 22.4;
+  const cutHigh = isSmallOptical ? 26.4 : 25.6;
+  const rimWidth = isSmallOptical ? 1.35 : 0.85;
+
   for (let y = 0; y < size; y++) {
     const rowStart = y * (size * 4 + 1);
-    raw[rowStart] = 0; // filter type None
+    raw[rowStart] = 0;
+
     for (let x = 0; x < size; x++) {
-      const u = (x + 0.5) / size; // 0..1
-      const v = (y + 0.5) / size; // 0..1
+      let cSum = 0;
+      let aSum = 0;
 
-      // Rounded square mask (radius 0.24)
-      const r = 0.24;
-      const dx = Math.max(0, Math.abs(u - 0.5) - (0.46 - r));
-      const dy = Math.max(0, Math.abs(v - 0.5) - (0.46 - r));
-      const inTile = dx * dx + dy * dy <= r * r;
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const vx = ((x + (sx + 0.5) / SS) / size) * 24;
+          const vy = ((y + (sy + 0.5) / SS) / size) * 24;
 
-      let R = 0;
-      let G = 0;
-      let B = 0;
-      let A = 0;
+          const tileD = sdRoundRect(vx, vy, 12, 12, 10.9, 10.9, 5.6);
+          if (tileD <= 0) {
+            // Alabaster tile + crisp dark outer rim + obsidian shards: pops on BOTH dark and light Chrome toolbars
+            const isRim = tileD > -rimWidth;
+            const inTopLeftShard = vx >= inset && vy >= inset && vx + vy <= cutLow;
+            const inBotRightShard = vx <= outer && vy <= outer && vx + vy >= cutHigh;
 
-      if (inTile) {
-        // Blue -> Indigo diagonal gradient
-        const t = (u + v) * 0.5;
-        R = Math.round(59 + (99 - 59) * t);
-        G = Math.round(130 + (102 - 130) * t);
-        B = Math.round(246 + (241 - 246) * t);
-        A = 255;
-
-        // White filter funnel shape
-        const inFunnelTop =
-          v >= 0.28 && v <= 0.51 && Math.abs(u - 0.5) <= 0.26 - ((v - 0.28) / 0.23) * 0.18;
-        const inFunnelStem =
-          v > 0.51 && v <= 0.72 && Math.abs(u - 0.5) <= 0.08 && v <= 0.65 + (u - 0.42) * 0.45;
-
-        if (inFunnelTop || inFunnelStem) {
-          R = 255;
-          G = 255;
-          B = 255;
-        }
-
-        // Sky-cyan accent spark dot bottom-right
-        const sdx = u - 0.73;
-        const sdy = v - 0.69;
-        if (sdx * sdx + sdy * sdy <= 0.095 * 0.095) {
-          R = 56;
-          G = 189;
-          B = 248;
+            const shade = isRim ? 32 : inTopLeftShard || inBotRightShard ? 9 : 250;
+            cSum += shade;
+            aSum += 255;
+          }
         }
       }
 
       const px = rowStart + 1 + x * 4;
-      raw[px] = R;
-      raw[px + 1] = G;
-      raw[px + 2] = B;
-      raw[px + 3] = A;
+      if (aSum === 0) {
+        raw[px] = 0;
+        raw[px + 1] = 0;
+        raw[px + 2] = 0;
+        raw[px + 3] = 0;
+      } else {
+        const samples = SS * SS;
+        const avgColor = Math.round(cSum / (aSum / 255));
+        const avgAlpha = Math.round(aSum / samples);
+        raw[px] = avgColor;
+        raw[px + 1] = avgColor;
+        raw[px + 2] = avgColor;
+        raw[px + 3] = avgAlpha;
+      }
     }
   }
 
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
+  ihdr[8] = 8;
+  ihdr[9] = 6;
 
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   return Buffer.concat([
-    signature,
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk("IHDR", ihdr),
     pngChunk("IDAT", deflateSync(raw)),
     pngChunk("IEND", Buffer.alloc(0)),
@@ -110,7 +111,7 @@ function renderCurateIconPng(size) {
 }
 
 for (const size of [16, 48, 128]) {
-  writeFileSync(resolve(iconsDir, `icon-${size}.png`), renderCurateIconPng(size));
+  writeFileSync(resolve(iconsDir, `icon-${size}.png`), renderSurgicalShearPng(size));
 }
 
 await esbuild.build({

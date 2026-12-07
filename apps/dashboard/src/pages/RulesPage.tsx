@@ -8,6 +8,7 @@ import {
   type RuleType,
 } from "@curate/domain";
 import { useMemo, useState } from "react";
+import { formatPlatform, formatPlatforms, formatRuleType } from "../lib/formatters.js";
 
 interface RulesPageProps {
   rules: FilterRule[];
@@ -86,16 +87,21 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
         </div>
 
         <div className="row">
-          <select value={type} onChange={(e) => setType(e.target.value as RuleType)}>
+          <select
+            aria-label="Rule type"
+            value={type}
+            onChange={(e) => setType(e.target.value as RuleType)}
+          >
             {ALL_RULE_TYPES.map((rt) => (
               <option key={rt} value={rt}>
-                {rt}
+                {formatRuleType(rt)}
               </option>
             ))}
           </select>
 
           <input
             type="text"
+            aria-label="Rule value"
             placeholder="Keyword, phrase, source (r/sub, @handle, channel), or category"
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -103,6 +109,7 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
           />
 
           <select
+            aria-label="Rule priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as RulePriority)}
             disabled={type.startsWith("allowed_")}
@@ -125,21 +132,22 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
                   checked={platforms.includes(platform)}
                   onChange={() => togglePlatform(platform)}
                 />
-                <span style={{ textTransform: "capitalize" }}>{platform}</span>
+                <span>{formatPlatform(platform)}</span>
               </label>
             ))}
           </div>
 
           <div className="row">
-            <span className="muted">Filter list:</span>
+            <span className="subtle-text">Filter list:</span>
             <select
+              aria-label="Filter rules by platform"
               value={filterPlatform}
               onChange={(e) => setFilterPlatform(e.target.value as Platform | "all")}
             >
               <option value="all">All platforms</option>
               {ALL_PLATFORMS.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {formatPlatform(p)}
                 </option>
               ))}
             </select>
@@ -147,55 +155,61 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
         </div>
 
         {visibleRules.length === 0 ? (
-          <p className="muted">No rules match the current filter.</p>
+          <p className="muted">
+            No filtering rules configured yet. Add one above or dismiss posts directly on your feeds
+            to get suggested rules.
+          </p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Enabled</th>
-                <th>Type</th>
-                <th>Value</th>
-                <th>Platforms</th>
-                <th>Origin</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRules.map((rule) => (
-                <tr key={rule.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={rule.enabled}
-                      onChange={(e) => void onUpsertRule({ ...rule, enabled: e.target.checked })}
-                    />
-                  </td>
-                  <td>
-                    <span className="badge">{rule.type}</span>
-                    {rule.priority === "hard" ? (
-                      <span className="badge danger" style={{ marginLeft: 6 }}>
-                        hard
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <strong>{rule.value}</strong>
-                  </td>
-                  <td>{rule.platforms.join(", ")}</td>
-                  <td>{rule.origin}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn danger"
-                      onClick={() => void onDeleteRule(rule.id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Enabled</th>
+                  <th>Type</th>
+                  <th>Value</th>
+                  <th>Platforms</th>
+                  <th>Origin</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visibleRules.map((rule) => (
+                  <tr key={rule.id}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Enable rule ${rule.value}`}
+                        checked={rule.enabled}
+                        onChange={(e) => void onUpsertRule({ ...rule, enabled: e.target.checked })}
+                      />
+                    </td>
+                    <td>
+                      <span className="badge">{formatRuleType(rule.type)}</span>
+                      {rule.priority === "hard" ? (
+                        <span className="badge outlined" style={{ marginLeft: 6 }}>
+                          ▲ Hard
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <strong>{rule.value}</strong>
+                    </td>
+                    <td>{formatPlatforms(rule.platforms)}</td>
+                    <td style={{ textTransform: "capitalize" }}>{rule.origin}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn danger"
+                        onClick={() => void onDeleteRule(rule.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -203,7 +217,8 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
         <div>
           <h3>Decision Inspector (Live Rule Tester)</h3>
           <p className="muted">
-            Test any post against your active rules using the exact shared `@curate/core` engine.
+            Test any sample post against your active rules using Curate's deterministic filtering
+            engine.
           </p>
         </div>
 
@@ -217,7 +232,7 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
             >
               {ALL_PLATFORMS.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {formatPlatform(p)}
                 </option>
               ))}
             </select>
@@ -253,14 +268,14 @@ export function RulesPage({ rules, onUpsertRule, onDeleteRule }: RulesPageProps)
           />
         </label>
 
-        <div className={previewDecision.action === "hide" ? "notice warn" : "notice"}>
+        <div className={`decision-box ${previewDecision.action === "hide" ? "is-hide" : ""}`}>
           <div className="between">
-            <strong>
-              Decision: <span style={{ textTransform: "uppercase" }}>{previewDecision.action}</span>
-            </strong>
+            <span className={`badge ${previewDecision.action === "hide" ? "solid" : "outlined"}`}>
+              {previewDecision.action === "hide" ? "✕ HIDE" : "✓ SHOW"}
+            </span>
             <span className="badge">Matched rules: {previewDecision.matchedRules.length}</span>
           </div>
-          <p className="muted" style={{ marginTop: 6 }}>
+          <p className="muted" style={{ marginTop: 8 }}>
             {previewDecision.reason}
           </p>
         </div>

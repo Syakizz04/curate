@@ -5,7 +5,7 @@ import {
   createStableHash,
   resolveAbsoluteUrl,
 } from "../contracts/base-adapter.js";
-import type { AdapterRuntimeOptions } from "../contracts/index.js";
+import type { AdapterRuntimeOptions, ControlMountPoint } from "../contracts/index.js";
 
 const REDDIT_POST_SELECTOR = 'shreddit-post, [data-testid="post-container"], .thing.link';
 const SUBREDDIT_REGEX = /\b(r\/[A-Za-z0-9_]{2,32})\b/i;
@@ -24,6 +24,14 @@ export class RedditAdapter extends BaseSiteAdapter {
 
   protected getItemSelector(): string {
     return REDDIT_POST_SELECTOR;
+  }
+
+  public override getControlMount(element: HTMLElement): ControlMountPoint {
+    // <shreddit-post> uses named Shadow DOM slots; mounting immediately after it avoids slot hiding.
+    if (element.tagName.toLowerCase() === "shreddit-post" && element.parentElement) {
+      return { target: element, position: "after" };
+    }
+    return { target: element, position: "append" };
   }
 
   protected override classifyNativeAction(
