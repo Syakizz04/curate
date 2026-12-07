@@ -109,24 +109,37 @@ export function generateRankedSuggestions(options: RankSuggestionsOptions): Rule
     (a, b) =>
       b.confidence - a.confidence ||
       b.distinctContentCount - a.distinctContentCount ||
+      b.value.length - a.value.length ||
       a.value.localeCompare(b.value),
   );
 
-  // Deduplicate single keywords that are completely subsumed by a higher-ranked phrase
-  // with identical supporting posts to keep the review queue concise.
+  // Deduplicate keywords and shorter sub-phrases that are completely subsumed by a longer
+  // phrase with identical supporting posts so the review queue stays concise.
   const selected: RuleSuggestion[] = [];
-  const coveredKeywordSignatures = new Set<string>();
+  const selectedPhrasesBySig = new Map<string, string[]>();
 
   for (const suggestion of suggestions) {
+    const postSig = suggestion.supportingFeedbackIds.join(",");
+
     if (suggestion.type === "blocked_phrase") {
-      selected.push(suggestion);
-      const postSig = suggestion.supportingFeedbackIds.join(",");
-      for (const word of suggestion.value.split(" ")) {
-        coveredKeywordSignatures.add(`${word}::${postSig}`);
+      const existingPhrases = selectedPhrasesBySig.get(postSig) ?? [];
+      const isSubsumedByLongerPhrase = existingPhrases.some(
+        (longer) =>
+          longer.length > suggestion.value.length &&
+          ` ${longer} `.includes(` ${suggestion.value} `),
+      );
+      if (isSubsumedByLongerPhrase) {
+        continue;
       }
+      selected.push(suggestion);
+      existingPhrases.push(suggestion.value);
+      selectedPhrasesBySig.set(postSig, existingPhrases);
     } else if (suggestion.type === "blocked_keyword") {
-      const postSig = suggestion.supportingFeedbackIds.join(",");
-      if (!coveredKeywordSignatures.has(`${suggestion.value}::${postSig}`)) {
+      const existingPhrases = selectedPhrasesBySig.get(postSig) ?? [];
+      const isSubsumedByPhrase = existingPhrases.some((phrase) =>
+        ` ${phrase} `.includes(` ${suggestion.value} `),
+      );
+      if (!isSubsumedByPhrase) {
         selected.push(suggestion);
       }
     } else {

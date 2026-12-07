@@ -41,8 +41,20 @@ describe("@curate/core normalisation", () => {
       "world",
       "machine",
       "learning",
-      "s",
       "future",
+    ]);
+    expect(tokenizeText("C++ vs C# and C in 100 Seconds; don't miss it")).toEqual([
+      "c++",
+      "vs",
+      "c#",
+      "and",
+      "c",
+      "in",
+      "100",
+      "seconds",
+      "dont",
+      "miss",
+      "it",
     ]);
   });
 

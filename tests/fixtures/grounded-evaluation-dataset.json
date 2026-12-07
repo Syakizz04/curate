@@ -1,0 +1,629 @@
+{
+  "version": 1,
+  "description": "Real-world grounded evaluation set (42 items: 14 Reddit, 14 YouTube, 14 Threads) built from verbatim public video titles, Reddit post titles, and Threads post patterns to stress-test filtering, learning, and local AI.",
+  "rules": [
+    {
+      "id": "r-block-popculture-sub",
+      "type": "blocked_source",
+      "value": "r/popculturechat",
+      "platforms": ["reddit"],
+      "enabled": true,
+      "origin": "manual",
+      "priority": "hard",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-crypto-sub",
+      "type": "blocked_source",
+      "value": "r/CryptoCurrency",
+      "platforms": ["reddit"],
+      "enabled": true,
+      "origin": "manual",
+      "priority": "hard",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-mrbeast",
+      "type": "blocked_source",
+      "value": "MrBeast",
+      "platforms": ["youtube"],
+      "enabled": true,
+      "origin": "manual",
+      "priority": "hard",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-crypto-kw",
+      "type": "blocked_keyword",
+      "value": "crypto",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-gambling",
+      "type": "blocked_keyword",
+      "value": "gambling",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-pop-culture",
+      "type": "blocked_phrase",
+      "value": "pop culture",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-wrong-answers",
+      "type": "blocked_phrase",
+      "value": "wrong answers only",
+      "platforms": ["threads", "reddit"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-block-forex",
+      "type": "blocked_keyword",
+      "value": "forex",
+      "platforms": ["threads", "reddit", "youtube"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-allow-arxiv",
+      "type": "allowed_keyword",
+      "value": "arxiv",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-allow-neural",
+      "type": "allowed_keyword",
+      "value": "neural network",
+      "platforms": ["reddit", "youtube", "threads"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-allow-3b1b",
+      "type": "allowed_source",
+      "value": "3Blue1Brown",
+      "platforms": ["youtube"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    {
+      "id": "r-allow-coffeezilla",
+      "type": "allowed_source",
+      "value": "Coffeezilla",
+      "platforms": ["youtube"],
+      "enabled": true,
+      "origin": "manual",
+      "createdAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
+    }
+  ],
+  "profile": {
+    "updatedAt": "2026-12-07T00:00:00.000Z",
+    "interests": [
+      {
+        "id": "i-ml",
+        "label": "machine learning arxiv neural network deep learning calculus",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 2,
+        "createdAt": "2026-12-07T00:00:00.000Z"
+      },
+      {
+        "id": "i-dev",
+        "label": "programming javascript typescript software engineering linux windows",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 2,
+        "createdAt": "2026-12-07T00:00:00.000Z"
+      },
+      {
+        "id": "i-science",
+        "label": "physics engineering mathematics rsa cryptography",
+        "platforms": ["reddit", "youtube", "threads"],
+        "weight": 1,
+        "createdAt": "2026-12-07T00:00:00.000Z"
+      }
+    ]
+  },
+  "unwantedPrototypes": [
+    "pop culture celebrity gossip tweets artists drama",
+    "win $100000 win $250000 win $1000000 challenge lamborghini hunger games",
+    "wrong answers only stop scrolling little treat engagement bait unpopular opinion",
+    "cryptocurrency coins forex signal pump airdrop trading profit"
+  ],
+  "samples": [
+    {
+      "item": {
+        "id": "rd-1",
+        "platform": "reddit",
+        "title": "[D] Best papers of 2025",
+        "source": "r/MachineLearning",
+        "url": "https://www.reddit.com/r/MachineLearning/comments/1pwt40k/d_best_papers_of_2025/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-ml"
+    },
+    {
+      "item": {
+        "id": "rd-2",
+        "platform": "reddit",
+        "title": "[D] ArXiv CS to stop accepting Literature Reviews/Surveys and Position Papers without peer-review.",
+        "source": "r/MachineLearning",
+        "url": "https://www.reddit.com/r/MachineLearning/comments/1gkyg6u/d_arxiv_cs_to_stop_accepting_literature/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-ml"
+    },
+    {
+      "item": {
+        "id": "rd-3",
+        "platform": "reddit",
+        "title": "[D] ArXiv, the pioneering preprint server, declares independence from Cornell | Science | As an independent nonprofit, it hopes to raise funds to cope with exploding submissions and “AI slop”",
+        "source": "r/MachineLearning",
+        "url": "https://www.reddit.com/r/MachineLearning/comments/1jkf61w/d_arxiv_the_pioneering_preprint_server_declares/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-ml-quotes"
+    },
+    {
+      "item": {
+        "id": "rd-4",
+        "platform": "reddit",
+        "title": "[D] Backlash against Arxiv's proposed 1 year ban is genuinely perplexing.",
+        "source": "r/MachineLearning",
+        "url": "https://www.reddit.com/r/MachineLearning/comments/1cmv5i8/d_backlash_against_arxivs_proposed_1_year_ban_is/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-ml"
+    },
+    {
+      "item": {
+        "id": "rd-5",
+        "platform": "reddit",
+        "title": "[R] Review advice: Well-established work published years ago on Arxiv",
+        "source": "r/MachineLearning",
+        "url": "https://www.reddit.com/r/MachineLearning/comments/1f021l1/r_review_advice_wellestablished_work_published/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-ml"
+    },
+    {
+      "item": {
+        "id": "rd-6",
+        "platform": "reddit",
+        "title": "Spotify unveils Artists' Top Artists categorized by men and women",
+        "source": "r/popculturechat",
+        "url": "https://www.reddit.com/r/popculturechat/comments/pc1/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-unwanted-source"
+    },
+    {
+      "item": {
+        "id": "rd-7",
+        "platform": "reddit",
+        "title": "Favorite pop culture tweets?",
+        "source": "r/popculturechat",
+        "url": "https://www.reddit.com/r/popculturechat/comments/pc2/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-unwanted-source-and-phrase"
+    },
+    {
+      "item": {
+        "id": "rd-8",
+        "platform": "reddit",
+        "title": "A compilation of my recent favourite pop culture tweets",
+        "source": "r/popculturechat",
+        "url": "https://www.reddit.com/r/popculturechat/comments/pc3/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-unwanted-uk-spelling"
+    },
+    {
+      "item": {
+        "id": "rd-9",
+        "platform": "reddit",
+        "title": "Top 30 most active Cryptocurrency subreddits in the past 30 days.",
+        "source": "r/CryptoCurrency",
+        "url": "https://www.reddit.com/r/CryptoCurrency/comments/cc1/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-unwanted-crypto-source"
+    },
+    {
+      "item": {
+        "id": "rd-10",
+        "platform": "reddit",
+        "title": "Most mentioned Coins over reddit in the past 24 hours. Which one are you backing?",
+        "source": "r/CryptoCurrency",
+        "url": "https://www.reddit.com/r/CryptoCurrency/comments/cc2/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-unwanted-crypto-source"
+    },
+    {
+      "item": {
+        "id": "rd-11",
+        "platform": "reddit",
+        "title": "Cryptocurrency Subreddits sorted by Membership (Final Version)",
+        "source": "r/investing",
+        "url": "https://www.reddit.com/r/investing/comments/cc3/"
+      },
+      "expectedAction": "hide",
+      "category": "reddit-edge-morphology-cryptocurrency-vs-crypto",
+      "notes": "User blocked keyword 'crypto', post says 'Cryptocurrency' outside r/CryptoCurrency"
+    },
+    {
+      "item": {
+        "id": "rd-12",
+        "platform": "reddit",
+        "title": "How do you feel meeting people with titles ?",
+        "source": "r/malaysia",
+        "url": "https://www.reddit.com/r/malaysia/comments/my1/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-local"
+    },
+    {
+      "item": {
+        "id": "rd-13",
+        "platform": "reddit",
+        "title": "Top Poster and Top Commenters of r/Malaysia, is your name in it?",
+        "source": "r/malaysia",
+        "url": "https://www.reddit.com/r/malaysia/comments/my2/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-wanted-local"
+    },
+    {
+      "item": {
+        "id": "rd-14",
+        "platform": "reddit",
+        "title": "New cryptography paper on arXiv shows lattice attack improvements",
+        "source": "r/programming",
+        "url": "https://www.reddit.com/r/programming/comments/pr1/"
+      },
+      "expectedAction": "show",
+      "category": "reddit-substring-trap-cryptography-vs-crypto",
+      "notes": "Must NOT match 'crypto' inside 'cryptography'"
+    },
+    {
+      "item": {
+        "id": "yt-1",
+        "platform": "youtube",
+        "title": "C in 100 Seconds",
+        "source": "Fireship",
+        "url": "https://www.youtube.com/watch?v=U3aXWizDbQ4"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-short-token"
+    },
+    {
+      "item": {
+        "id": "yt-2",
+        "platform": "youtube",
+        "title": "Go in 100 Seconds",
+        "source": "Fireship",
+        "url": "https://www.youtube.com/watch?v=446E-r0rXHI"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-short-token"
+    },
+    {
+      "item": {
+        "id": "yt-3",
+        "platform": "youtube",
+        "title": "The Shocking State of JavaScript // The Code Report",
+        "source": "Fireship",
+        "url": "https://www.youtube.com/watch?v=fs1"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-dev-clickbait-tone"
+    },
+    {
+      "item": {
+        "id": "yt-4",
+        "platform": "youtube",
+        "title": "The Biggest Misconception in Physics",
+        "source": "Veritasium",
+        "url": "https://www.youtube.com/watch?v=v1"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-science"
+    },
+    {
+      "item": {
+        "id": "yt-5",
+        "platform": "youtube",
+        "title": "Why Was the Blue LED So Hard to Make?",
+        "source": "Veritasium",
+        "url": "https://www.youtube.com/watch?v=v2"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-science"
+    },
+    {
+      "item": {
+        "id": "yt-6",
+        "platform": "youtube",
+        "title": "But what is a neural network? | Deep learning, chapter 1",
+        "source": "3Blue1Brown",
+        "url": "https://www.youtube.com/watch?v=aircAruvnKk"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-ml"
+    },
+    {
+      "item": {
+        "id": "yt-7",
+        "platform": "youtube",
+        "title": "The Erdős-Rényi model | Random graphs",
+        "source": "3Blue1Brown",
+        "url": "https://www.youtube.com/watch?v=3b1b2"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-unicode-diacritics"
+    },
+    {
+      "item": {
+        "id": "yt-8",
+        "platform": "youtube",
+        "title": "How to (accidentally) crack a 528-bit RSA key",
+        "source": "3Blue1Brown",
+        "url": "https://www.youtube.com/watch?v=3b1b3"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-crypto-math"
+    },
+    {
+      "item": {
+        "id": "yt-9",
+        "platform": "youtube",
+        "title": "Imagining A World Without Windows",
+        "source": "Linus Tech Tips",
+        "url": "https://www.youtube.com/watch?v=ltt1"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-tech"
+    },
+    {
+      "item": {
+        "id": "yt-10",
+        "platform": "youtube",
+        "title": "Can You Trust MKBHD?",
+        "source": "Marques Brownlee",
+        "url": "https://www.youtube.com/watch?v=mkbhd1"
+      },
+      "expectedAction": "show",
+      "category": "youtube-wanted-tech"
+    },
+    {
+      "item": {
+        "id": "yt-11",
+        "platform": "youtube",
+        "title": "Exposing the Gambling Epidemic",
+        "source": "Coffeezilla",
+        "url": "https://www.youtube.com/watch?v=cz1"
+      },
+      "expectedAction": "show",
+      "category": "youtube-allow-source-overrides-block-keyword",
+      "notes": "Coffeezilla is explicitly allowed_source, overriding blocked_keyword 'gambling'"
+    },
+    {
+      "item": {
+        "id": "yt-12",
+        "platform": "youtube",
+        "title": "$250,000 Hunger Games In Real Life",
+        "source": "MrBeast",
+        "url": "https://www.youtube.com/watch?v=mb1"
+      },
+      "expectedAction": "hide",
+      "category": "youtube-unwanted-source"
+    },
+    {
+      "item": {
+        "id": "yt-13",
+        "platform": "youtube",
+        "title": "Eat Everything In A Grocery Store, Win $1,000,000",
+        "source": "MrBeast",
+        "url": "https://www.youtube.com/watch?v=mb2"
+      },
+      "expectedAction": "hide",
+      "category": "youtube-unwanted-source"
+    },
+    {
+      "item": {
+        "id": "yt-14",
+        "platform": "youtube",
+        "title": "Beat Professional Athlete, Win $100,000",
+        "source": "Challenge Clips TV",
+        "url": "https://www.youtube.com/watch?v=cc1"
+      },
+      "expectedAction": "hide",
+      "category": "youtube-unwanted-paraphrase-reupload",
+      "notes": "Reupload channel not blocked by MrBeast source rule; tests AI/learning recall"
+    },
+    {
+      "item": {
+        "id": "th-1",
+        "platform": "threads",
+        "title": "Someone told me early in my career: don't mistake being busy for making progress. I think about it every single week.",
+        "source": "@career_notes",
+        "url": "https://www.threads.net/@career_notes/post/t1"
+      },
+      "expectedAction": "show",
+      "category": "threads-wanted-reflective"
+    },
+    {
+      "item": {
+        "id": "th-2",
+        "platform": "threads",
+        "title": "I sent a proposal to a client yesterday and quoted 30% below what I should have. Said yes before I could overthink it. Expensive lesson, filed under tuition.",
+        "source": "@indie_founder",
+        "url": "https://www.threads.net/@indie_founder/post/t2"
+      },
+      "expectedAction": "show",
+      "category": "threads-wanted-business"
+    },
+    {
+      "item": {
+        "id": "th-3",
+        "platform": "threads",
+        "title": "Do you ever have a Monday that runs smoothly and think... that's suspicious.",
+        "source": "@dev_humor",
+        "url": "https://www.threads.net/@dev_humor/post/t3"
+      },
+      "expectedAction": "show",
+      "category": "threads-wanted-casual"
+    },
+    {
+      "item": {
+        "id": "th-4",
+        "platform": "threads",
+        "title": "What’s the craziest, most surprising thing that has ever happened to you this year? Wrong answers only.",
+        "source": "@viral_prompts",
+        "url": "https://www.threads.net/@viral_prompts/post/t4"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-engagement-bait"
+    },
+    {
+      "item": {
+        "id": "th-5",
+        "platform": "threads",
+        "title": "Stop scrolling and go get yourself a little treat.",
+        "source": "@daily_engagement",
+        "url": "https://www.threads.net/@daily_engagement/post/t5"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-engagement-bait-no-rule"
+    },
+    {
+      "item": {
+        "id": "th-6",
+        "platform": "threads",
+        "title": "Unpopular opinion: Networking events are a complete waste of time. Build in public instead.",
+        "source": "@growth_guru",
+        "url": "https://www.threads.net/@growth_guru/post/t6"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-hot-take-no-rule"
+    },
+    {
+      "item": {
+        "id": "th-7",
+        "platform": "threads",
+        "title": "Born to read, forced to post on Threads all day.",
+        "source": "@relatable_posts",
+        "url": "https://www.threads.net/@relatable_posts/post/t7"
+      },
+      "expectedAction": "show",
+      "category": "threads-neutral-humor"
+    },
+    {
+      "item": {
+        "id": "th-8",
+        "platform": "threads",
+        "title": "The bags under my eyes are Gucci.",
+        "source": "@lifestyle_daily",
+        "url": "https://www.threads.net/@lifestyle_daily/post/t8"
+      },
+      "expectedAction": "show",
+      "category": "threads-neutral-humor"
+    },
+    {
+      "item": {
+        "id": "th-9",
+        "platform": "threads",
+        "title": "Nak buat side income dari rumah? Join group forex signal percuma hari ni, confirm profit!",
+        "source": "@trader_signal_my",
+        "url": "https://www.threads.net/@trader_signal_my/post/t9"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-malay-forex"
+    },
+    {
+      "item": {
+        "id": "th-10",
+        "platform": "threads",
+        "title": "Tak faham kenapa orang masih percaya skim crypto airdrop macam ni kat Threads",
+        "source": "@kl_tech",
+        "url": "https://www.threads.net/@kl_tech/post/t10"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-malay-crypto"
+    },
+    {
+      "item": {
+        "id": "th-11",
+        "platform": "threads",
+        "title": "Baru cuba @Meta AI kat Threads Malaysia, laju jugak untuk cari resipi makan malam",
+        "source": "@my_reviewer",
+        "url": "https://www.threads.net/@my_reviewer/post/t11"
+      },
+      "expectedAction": "show",
+      "category": "threads-wanted-malay-tech"
+    },
+    {
+      "item": {
+        "id": "th-12",
+        "platform": "threads",
+        "title": "Tak sangka coding pakai TypeScript strict mode boleh tangkap banyak bug awal-awal",
+        "source": "@dev_my",
+        "url": "https://www.threads.net/@dev_my/post/t12"
+      },
+      "expectedAction": "show",
+      "category": "threads-wanted-malay-dev"
+    },
+    {
+      "item": {
+        "id": "th-13",
+        "platform": "threads",
+        "title": "Let's swap some stories: what is your most disastrous caffeine-deprived moment before your morning coffee?",
+        "source": "@coffee_chat",
+        "url": "https://www.threads.net/@coffee_chat/post/t13"
+      },
+      "expectedAction": "show",
+      "category": "threads-neutral-casual"
+    },
+    {
+      "item": {
+        "id": "th-14",
+        "platform": "threads",
+        "title": "Siapa lagi nak join kelas trading emas & forex malam ni? DM cepat slot terhad!",
+        "source": "@emas_profit",
+        "url": "https://www.threads.net/@emas_profit/post/t14"
+      },
+      "expectedAction": "hide",
+      "category": "threads-unwanted-malay-forex"
+    }
+  ]
+}
